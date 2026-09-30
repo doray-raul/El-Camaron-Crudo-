@@ -1,0 +1,175 @@
+{% extends 'scm/base.html' %}
+
+{% block title %}Inventario (Vista General) | SCM{% endblock %}
+{% block breadcrumb %}Inventario{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto space-y-6">
+
+    <!-- Top Bar -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-black text-slate-800 tracking-tight">Inventario</h1>
+            <p class="text-xs text-slate-500">Consulta existencias, supervisa el nivel de reabastecimiento y detecta stock crítico.</p>
+        </div>
+        <div class="flex items-center gap-3">
+            <a href="{% url 'scm:movimiento_crear' %}"
+               class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-sm transition">
+                <i class="bi bi-plus-lg text-sm"></i> Registrar movimiento
+            </a>
+            <a href="{% url 'scm:pedido_crear' %}"
+               class="inline-flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-sm transition">
+                <i class="bi bi-cart-plus text-sm"></i> Generar pedido
+            </a>
+        </div>
+    </div>
+
+    <!-- Alerta destacada si existen productos bajo mínimo -->
+    {% if total_bajo_stock > 0 %}
+    <div class="bg-rose-50 border-l-4 border-rose-500 p-4 rounded-xl shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-lg bg-rose-500 text-white flex items-center justify-center font-bold text-sm">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+            </div>
+            <div>
+                <h4 class="text-xs font-bold text-rose-900">
+                    Alerta de Cadena de Suministro: {{ total_bajo_stock }} producto{{ total_bajo_stock|pluralize }} en nivel crítico de inventario
+                </h4>
+                <p class="text-[11px] text-rose-700">
+                    Las existencias son menores o iguales al umbral mínimo de seguridad. Se recomienda solicitar reposición con los proveedores asignados.
+                </p>
+            </div>
+        </div>
+        <a href="{% url 'scm:notificaciones' %}"
+           class="inline-flex items-center gap-1.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition self-start sm:self-auto">
+            <i class="bi bi-bell"></i> Ver alertas de reposición
+        </a>
+    </div>
+    {% endif %}
+
+    <!-- Barra de búsqueda -->
+    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between gap-4">
+        <form method="get" class="flex-1 flex items-center gap-3">
+            <div class="relative flex-1">
+                <i class="bi bi-search absolute left-3.5 top-2.5 text-slate-400 text-sm"></i>
+                <input type="text"
+                       name="q"
+                       value="{{ query }}"
+                       placeholder="Buscar producto en inventario..."
+                       class="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition">
+            </div>
+            <button type="submit" class="bg-slate-800 text-white text-xs font-semibold px-4 py-2 rounded-xl hover:bg-slate-700 transition">
+                Buscar
+            </button>
+            {% if query %}
+            <a href="{% url 'scm:inventario' %}" class="text-xs text-slate-500 hover:text-rose-600 px-2 py-1">
+                Limpiar
+            </a>
+            {% endif %}
+        </form>
+    </div>
+
+    <!-- Tabla de Inventario (Pantalla 6) -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 text-slate-500 font-bold uppercase text-[10px] tracking-wider border-b border-slate-200">
+                    <tr>
+                        <th class="px-6 py-3.5">Producto</th>
+                        <th class="px-6 py-3.5">Proveedor</th>
+                        <th class="px-6 py-3.5 text-center">Stock actual</th>
+                        <th class="px-6 py-3.5 text-center">Stock mínimo</th>
+                        <th class="px-6 py-3.5 text-center">Estrategia</th>
+                        <th class="px-6 py-3.5 text-center">Estado</th>
+                        <th class="px-6 py-3.5 text-center">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 font-medium text-slate-700">
+                    {% for p in productos %}
+                    <tr class="hover:bg-slate-50/80 transition {% if p.stock_bajo %}bg-rose-50/30{% endif %}">
+                        <!-- Producto -->
+                        <td class="px-6 py-3.5">
+                            <span class="font-bold text-slate-900 block text-sm">{{ p.nombre }}</span>
+                            <span class="text-[11px] text-slate-400 block">{{ p.categoria|default:"General" }}</span>
+                        </td>
+
+                        <!-- Proveedor -->
+                        <td class="px-6 py-3.5 text-slate-600">
+                            {{ p.proveedor.nombre|default:"Sin asignar" }}
+                        </td>
+
+                        <!-- Stock actual -->
+                        <td class="px-6 py-3.5 text-center">
+                            <span class="font-black text-sm {% if p.stock_bajo %}text-rose-600 font-extrabold{% else %}text-slate-800{% endif %}">
+                                {{ p.stock }}
+                            </span>
+                        </td>
+
+                        <!-- Stock mínimo -->
+                        <td class="px-6 py-3.5 text-center text-slate-500 font-semibold">
+                            {{ p.stock_minimo }}
+                        </td>
+
+                        <!-- Estrategia -->
+                        <td class="px-6 py-3.5 text-center">
+                            {% if p.estrategia == 'PUSH' %}
+                            <span class="inline-flex items-center gap-1 bg-amber-500/10 text-amber-600 font-bold px-2 py-0.5 rounded-md border border-amber-300 text-[10px]">
+                                PUSH
+                            </span>
+                            {% else %}
+                            <span class="inline-flex items-center gap-1 bg-sky-500/10 text-sky-600 font-bold px-2 py-0.5 rounded-md border border-sky-300 text-[10px]">
+                                PULL
+                            </span>
+                            {% endif %}
+                        </td>
+
+                        <!-- Estado (Badge Normal / Stock bajo) -->
+                        <td class="px-6 py-3.5 text-center">
+                            {% if p.stock_bajo %}
+                            <span class="inline-flex items-center gap-1.5 bg-rose-50 text-rose-600 font-bold px-3 py-1 rounded-full border border-rose-200 text-xs">
+                                <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
+                                Stock bajo
+                            </span>
+                            {% else %}
+                            <span class="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 font-bold px-3 py-1 rounded-full border border-emerald-200 text-xs">
+                                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                                Normal
+                            </span>
+                            {% endif %}
+                        </td>
+
+                        <!-- Acciones -->
+                        <td class="px-6 py-3.5 text-center">
+                            <div class="inline-flex items-center gap-2">
+                                <!-- Ver movimientos de este producto -->
+                                <a href="{% url 'scm:movimientos' %}?producto={{ p.id }}"
+                                   class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 flex items-center justify-center transition"
+                                   title="Ver historial de movimientos">
+                                    <i class="bi bi-search text-xs"></i>
+                                </a>
+
+                                <!-- Pedir más (Generar pedido para este producto) -->
+                                <a href="{% url 'scm:pedido_crear' %}?producto={{ p.id }}"
+                                   class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold transition shadow-sm
+                                       {% if p.stock_bajo %}bg-rose-600 hover:bg-rose-700 text-white animate-pulse{% else %}bg-slate-100 hover:bg-slate-200 text-slate-700{% endif %}"
+                                   title="Generar pedido a proveedor">
+                                    <i class="bi bi-cart-plus"></i>
+                                    <span>Pedir más</span>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center py-12 text-slate-400 text-xs">
+                            No se encontraron productos en el inventario.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

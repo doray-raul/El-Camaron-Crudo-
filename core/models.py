@@ -4,10 +4,34 @@ from django.db import models
 
 
 class Producto(models.Model):
+    ESTRATEGIAS = [
+        ('PUSH', 'PUSH (Anticipada)'),
+        ('PULL', 'PULL (Bajo demanda)'),
+    ]
+
     nombre = models.CharField(max_length=120)
     descripcion = models.TextField()
     precio = models.DecimalField(max_digits=10, decimal_places=2, validators=[MinValueValidator(0)])
-    imagen = models.CharField(max_length=255, help_text='Ruta dentro de core/static, por ejemplo img/Producto1.jpeg')
+    imagen = models.CharField(max_length=255, default='img/Logo.jpeg', help_text='Ruta dentro de core/static, por ejemplo img/Producto1.jpeg')
+    categoria = models.CharField(max_length=100, default='General')
+    proveedor = models.ForeignKey(
+        'scm.Proveedor',
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='productos',
+        verbose_name='Proveedor asignado'
+    )
+    stock = models.IntegerField(default=15, validators=[MinValueValidator(0)])
+    stock_minimo = models.IntegerField(default=5, validators=[MinValueValidator(0)])
+    estrategia = models.CharField(
+        max_length=10,
+        choices=ESTRATEGIAS,
+        default='PUSH'
+    )
+    costo_unitario = models.DecimalField(
+        max_digits=10, decimal_places=2, default=0.00, validators=[MinValueValidator(0)]
+    )
     disponible = models.BooleanField(default=True)
     creado_en = models.DateTimeField(auto_now_add=True)
 
@@ -18,6 +42,18 @@ class Producto(models.Model):
 
     def __str__(self):
         return self.nombre
+
+    @property
+    def stock_bajo(self):
+        return self.stock <= self.stock_minimo
+
+    @property
+    def estado_stock(self):
+        if self.stock <= 0:
+            return 'Agotado'
+        if self.stock <= self.stock_minimo:
+            return 'Stock bajo'
+        return 'Normal'
 
 
 class Pedido(models.Model):

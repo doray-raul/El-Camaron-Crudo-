@@ -21,6 +21,13 @@ import pymysql
 pymysql.version_info = (2, 2, 1, 'final', 0)
 pymysql.install_as_MySQLdb()
 
+from django.db.backends.base.base import BaseDatabaseWrapper
+BaseDatabaseWrapper.check_database_version_supported = lambda self: None
+from django.db.backends.mysql.features import DatabaseFeatures
+DatabaseFeatures.can_return_columns_from_insert = property(lambda self: bool(self.connection.mysql_is_mariadb and self.connection.mysql_version >= (10, 5)))
+DatabaseFeatures.can_return_rows_from_bulk_insert = property(lambda self: bool(self.connection.mysql_is_mariadb and self.connection.mysql_version >= (10, 5)))
+
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -51,7 +58,7 @@ SECRET_KEY = 'django-insecure-taj&yn@97_(vhs*6dlt!wwwf7@utx^v#-^571_gg)1jfnmhf+o
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ['*']
 
 
 # Application definition
@@ -126,9 +133,9 @@ AUTH_PASSWORD_VALIDATORS = [
 # Internationalization
 # https://docs.djangoproject.com/en/6.1/topics/i18n/
 
-LANGUAGE_CODE = 'en-us'
+LANGUAGE_CODE = 'es-mx'
 
-TIME_ZONE = 'UTC'
+TIME_ZONE = 'America/Mexico_City'
 
 USE_I18N = True
 
@@ -165,6 +172,7 @@ INSTALLED_APPS = [
     'rest_framework',
     'core',
     'crm',
+    'scm',
 ]
 
 REST_FRAMEWORK = {

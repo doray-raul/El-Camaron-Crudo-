@@ -1,0 +1,108 @@
+from django import forms
+from django.contrib.auth.models import User
+from core.models import Producto
+from .models import Proveedor, MovimientoInventario, SCMPedido
+
+
+INPUT_CLASSES = (
+    'w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm '
+    'text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 '
+    'focus:ring-teal-500 focus:border-teal-500 transition duration-150'
+)
+
+SELECT_CLASSES = (
+    'w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm '
+    'text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500 '
+    'focus:border-teal-500 transition duration-150'
+)
+
+TEXTAREA_CLASSES = (
+    'w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm '
+    'text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 '
+    'focus:ring-teal-500 focus:border-teal-500 transition duration-150'
+)
+
+
+class ProductoForm(forms.ModelForm):
+    class Meta:
+        model = Producto
+        fields = [
+            'nombre',
+            'descripcion',
+            'categoria',
+            'proveedor',
+            'stock',
+            'stock_minimo',
+            'estrategia',
+            'costo_unitario',
+            'precio',
+            'imagen',
+            'disponible',
+        ]
+        widgets = {
+            'nombre': forms.TextInput(attrs={'class': INPUT_CLASSES, 'placeholder': 'Nombre del producto'}),
+            'descripcion': forms.Textarea(attrs={'class': TEXTAREA_CLASSES, 'rows': 3, 'placeholder': 'Descripción...'}),
+            'categoria': forms.TextInput(attrs={'class': INPUT_CLASSES, 'placeholder': 'Ej. Mariscos, Cerámica, Bebidas...'}),
+            'proveedor': forms.Select(attrs={'class': SELECT_CLASSES}),
+            'stock': forms.NumberInput(attrs={'class': INPUT_CLASSES, 'min': 0, 'placeholder': '0'}),
+            'stock_minimo': forms.NumberInput(attrs={'class': INPUT_CLASSES, 'min': 0, 'placeholder': '0'}),
+            'estrategia': forms.Select(attrs={'class': SELECT_CLASSES}),
+            'costo_unitario': forms.NumberInput(attrs={'class': INPUT_CLASSES, 'step': '0.01', 'placeholder': '0.00'}),
+            'precio': forms.NumberInput(attrs={'class': INPUT_CLASSES, 'step': '0.01', 'placeholder': '0.00'}),
+            'imagen': forms.TextInput(attrs={'class': INPUT_CLASSES, 'placeholder': 'img/Logo.jpeg'}),
+            'disponible': forms.CheckboxInput(attrs={'class': 'h-4 w-4 text-teal-600 rounded border-slate-300 focus:ring-teal-500'}),
+        }
+
+
+class ProveedorForm(forms.ModelForm):
+    class Meta:
+        model = Proveedor
+        fields = ['nombre', 'contacto', 'correo', 'telefono', 'direccion', 'activo']
+        widgets = {
+            'nombre': forms.TextInput(attrs={'class': INPUT_CLASSES, 'placeholder': 'Nombre del proveedor'}),
+            'contacto': forms.TextInput(attrs={'class': INPUT_CLASSES, 'placeholder': 'Nombre del contacto'}),
+            'correo': forms.EmailInput(attrs={'class': INPUT_CLASSES, 'placeholder': 'correo@ejemplo.com'}),
+            'telefono': forms.TextInput(attrs={'class': INPUT_CLASSES, 'placeholder': 'Teléfono'}),
+            'direccion': forms.Textarea(attrs={'class': TEXTAREA_CLASSES, 'rows': 3, 'placeholder': 'Dirección...'}),
+            'activo': forms.CheckboxInput(attrs={'class': 'h-4 w-4 text-teal-600 rounded border-slate-300 focus:ring-teal-500'}),
+        }
+
+
+class MovimientoForm(forms.ModelForm):
+    class Meta:
+        model = MovimientoInventario
+        fields = ['producto', 'tipo', 'cantidad', 'motivo', 'fecha', 'usuario', 'notas']
+        widgets = {
+            'producto': forms.Select(attrs={'class': SELECT_CLASSES}),
+            'tipo': forms.RadioSelect(attrs={'class': 'text-teal-600 focus:ring-teal-500'}),
+            'cantidad': forms.NumberInput(attrs={'class': INPUT_CLASSES, 'min': 1, 'placeholder': 'Cantidad'}),
+            'motivo': forms.TextInput(attrs={'class': INPUT_CLASSES, 'placeholder': 'Motivo (Compra, Reposición, Ajuste, Venta, Merma...)'}),
+            'fecha': forms.DateInput(attrs={'class': INPUT_CLASSES, 'type': 'date'}),
+            'usuario': forms.Select(attrs={'class': SELECT_CLASSES}),
+            'notas': forms.Textarea(attrs={'class': TEXTAREA_CLASSES, 'rows': 2, 'placeholder': 'Observaciones opcionales...'}),
+        }
+
+
+class SCMPedidoForm(forms.ModelForm):
+    class Meta:
+        model = SCMPedido
+        fields = ['producto', 'cantidad', 'tipo', 'proveedor', 'fecha', 'notas']
+        widgets = {
+            'producto': forms.Select(attrs={'class': SELECT_CLASSES}),
+            'cantidad': forms.NumberInput(attrs={'class': INPUT_CLASSES, 'min': 1, 'placeholder': '0'}),
+            'tipo': forms.Select(attrs={'class': SELECT_CLASSES}),
+            'proveedor': forms.Select(attrs={'class': SELECT_CLASSES}),
+            'fecha': forms.DateInput(attrs={'class': INPUT_CLASSES, 'type': 'date'}),
+            'notas': forms.Textarea(attrs={'class': TEXTAREA_CLASSES, 'rows': 3, 'placeholder': 'Notas...'}),
+        }
+
+
+class EstrategiaForm(forms.Form):
+    producto = forms.ModelChoiceField(
+        queryset=Producto.objects.all(),
+        widget=forms.Select(attrs={'class': SELECT_CLASSES})
+    )
+    estrategia = forms.ChoiceField(
+        choices=Producto.ESTRATEGIAS,
+        widget=forms.RadioSelect(attrs={'class': 'text-teal-600 focus:ring-teal-500'})
+    )
