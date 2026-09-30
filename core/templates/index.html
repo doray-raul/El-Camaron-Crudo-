@@ -4,25 +4,27 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>El Camarón Crudo</title>
+    <title>El Camarón Crudo | Mariscos y Especialidades</title>
     <!-- Bootstrap 5 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <!-- CSS personalizado -->
-<link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
 </head>
 <body>
     <!-- ========== NAVBAR ========== -->
-    <nav class="navbar navbar-expand-lg navbar-dark bg-danger">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-danger sticky-top">
         <div class="container-fluid">
-            <a class="navbar-brand" href="{% url 'home' %}">
-                <img src="{% static 'img/Logo.jpeg' %}" alt="El Camarón Crudo" height="100" width="100">
+            <a class="navbar-brand d-flex align-items-center" href="{% url 'home' %}">
+                <img src="{% static 'img/Logo.jpeg' %}" alt="El Camarón Crudo" height="46" width="46" class="rounded-circle me-2">
                 El Camarón Crudo
             </a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
                 <span class="navbar-toggler-icon"></span>
             </button>
             <div class="collapse navbar-collapse" id="navbarNav">
-                <ul class="navbar-nav ms-auto">
+                <ul class="navbar-nav ms-auto align-items-center">
                     <li class="nav-item">
                         <a class="nav-link active" aria-current="page" href="{% url 'home' %}">Inicio</a>
                     </li>
@@ -32,11 +34,14 @@
                     <li class="nav-item">
                         <a class="nav-link" href="{% url 'ubicacion' %}">Ubicación</a>
                     </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'carrito' %}"><i class="bi bi-cart3"></i> Carrito <span class="badge rounded-pill text-bg-light" data-cart-count>0</span></a>
+                    </li>
                     {% if user.is_authenticated %}
                         {% if user.is_staff %}
                             <li class="nav-item"><a class="nav-link" href="{% url 'admin_panel' %}">Admin</a></li>
                         {% endif %}
-                        <li class="nav-item"><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="nav-link btn btn-link text-white" type="submit">Cerrar sesión</button></form></li>
+                        <li class="nav-item"><a class="nav-link" href="{% url 'logout' %}">Cerrar sesión</a></li>
                     {% else %}
                         <li class="nav-item">
                             <a class="nav-link" href="{% url 'login' %}">Iniciar sesión</a>
@@ -58,27 +63,30 @@
             <button type="button" data-bs-target="#carouselPrincipal" data-bs-slide-to="2" aria-label="Slide 3"></button>
         </div>
         <div class="carousel-inner">
-                <div class="carousel-item active">
-                    <img src="{% static 'img/camaron.jpg' %}" class="d-block w-100" alt="Camarones frescos" style="height: 500px; object-fit: cover;">
-                    <div class="carousel-caption d-none d-md-block bg-dark bg-opacity-50 rounded p-3">
-                        <h5>El Camarón Crudo</h5>
-                        <p>Los mejores mariscos frescos para disfrutar.</p>
-                    </div>
+            <div class="carousel-item active">
+                <img src="{% static 'img/camaron.jpg' %}" class="d-block w-100" alt="Camarones frescos" style="height: 520px; object-fit: cover;">
+                <div class="carousel-caption d-none d-md-block bg-dark bg-opacity-50 rounded-4 p-4 shadow">
+                    <h3 class="display-6 fw-bold">El Camarón Crudo</h3>
+                    <p class="fs-5">Los mejores mariscos frescos, sazón artesanal y entrega rápida.</p>
+                    <a href="{% url 'productos' %}" class="btn btn-danger btn-lg mt-2 px-4 shadow">Ver Menú Completo</a>
                 </div>
-                <div class="carousel-item">
-                    <img src="{% static 'img/Producto1.jpeg' %}" alt="Tostios con carne" height="500" width="500">
-                    <div class="carousel-caption d-none d-md-block bg-dark bg-opacity-50 rounded p-3">
-                        <h5>Tosticarne</h5>
-                        <p>Tostiso con carne, verdura y salsa estilo jerez.</p>
-                    </div>
-                </div>  
-                <div class="carousel-item">
-                    <img src="{% static 'img/Producto2.jpeg' %}" alt="Productos frescos" height="500" width="500">
-                    <div class="carousel-caption d-none d-md-block bg-dark bg-opacity-50 rounded p-3">
-                        <h5>Productos Frescos</h5>
-                        <p>Calidad y sabor en cada platillo.</p>
-                    </div>
+            </div>
+            <div class="carousel-item">
+                <img src="{% static 'img/Producto1.jpeg' %}" class="d-block w-100" alt="Tosticarne" style="height: 520px; object-fit: cover;">
+                <div class="carousel-caption d-none d-md-block bg-dark bg-opacity-50 rounded-4 p-4 shadow">
+                    <h3 class="display-6 fw-bold">Tosticarne Especial</h3>
+                    <p class="fs-5">Tostitos preparados con carne, verdura fresca y salsa estilo Jerez.</p>
+                    <a href="{% url 'productos' %}" class="btn btn-warning text-dark btn-lg mt-2 px-4 shadow fw-bold">Pedir Ahora</a>
                 </div>
+            </div>  
+            <div class="carousel-item">
+                <img src="{% static 'img/Producto2.jpeg' %}" class="d-block w-100" alt="Productos frescos" style="height: 520px; object-fit: cover;">
+                <div class="carousel-caption d-none d-md-block bg-dark bg-opacity-50 rounded-4 p-4 shadow">
+                    <h3 class="display-6 fw-bold">Productos Frescos de Temporada</h3>
+                    <p class="fs-5">Calidad seleccionada en cada orden con trazabilidad SCM garantizada.</p>
+                    <a href="{% url 'productos' %}" class="btn btn-danger btn-lg mt-2 px-4 shadow">Comprar en Línea</a>
+                </div>
+            </div>
         </div>
         <button class="carousel-control-prev" type="button" data-bs-target="#carouselPrincipal" data-bs-slide="prev">
             <span class="carousel-control-prev-icon" aria-hidden="true"></span>
@@ -92,72 +100,93 @@
 
     <!-- ========== MAIN (PRODUCTOS DESTACADOS) ========== -->
     <section id="productos" class="container my-5">
-        <h2 class="text-center mb-4">Nuestros Productos</h2>
-        <div class="row g-4">
-            <div class="col-md-6">
-                <div id="producto-ceviche" class="card h-100 shadow-sm">
-                    <!-- CORREGIDO: uso de static para imágenes -->
-                    <img src="{% static 'img/Logo.jpeg' %}" alt="" height="300px" width="350px" >
-                    <div class="card-body">
-                        <h5 class="card-title">Ceviche de Camarón</h5>
-                        <p class="card-text">Fresco y picante, con nuestro toque especial.</p>
-                        <a href="#producto-ceviche" class="btn btn-danger">Ver más</a>
+        <div class="text-center mb-5">
+            <span class="badge bg-danger-subtle text-danger px-3 py-2 rounded-pill fw-semibold text-uppercase">Nuestra Selección</span>
+            <h2 class="display-6 fw-bold mt-2">Platillos y Especialidades</h2>
+            <p class="text-muted">Preparados al momento con ingredientes de primera calidad</p>
+        </div>
+        <div class="row g-4 justify-content-center">
+            <div class="col-md-6 col-lg-5">
+                <div id="producto-ceviche" class="card h-100 shadow border-0 overflow-hidden">
+                    <img src="{% static 'img/camaron.jpg' %}" class="card-img-top" alt="Ceviche de Camarón" style="height: 280px; object-fit: cover;">
+                    <div class="card-body d-flex flex-column p-4">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h4 class="card-title mb-0">Ceviche de Camarón</h4>
+                            <span class="badge bg-danger fs-6">$120.00</span>
+                        </div>
+                        <p class="card-text text-muted flex-grow-1">Fresco y picante, con camarón de bahía seleccionado, aguacate, pepino y nuestro toque especial.</p>
+                        <a href="{% url 'productos' %}" class="btn btn-danger w-100 mt-3 py-2 fw-semibold">Ver en Catálogo</a>
                     </div>
                 </div>
             </div>
-            <div class="col-md-6">
-                <div id="producto-ajillo" class="card h-100 shadow-sm">
-                    <img src="{% static 'img/Producto1.jpeg' %}" alt="" height="300px" width="350px">
-                    <div class="card-body">
-                        <h5 class="card-title">Tostios con carne</h5>
-                        <p class="card-text">Tostitos preparados con carne, verdura y salsa estilo jerez.</p>
-                        <a href="#producto-ajillo" class="btn btn-danger">Ver más</a>
+            <div class="col-md-6 col-lg-5">
+                <div id="producto-ajillo" class="card h-100 shadow border-0 overflow-hidden">
+                    <img src="{% static 'img/Producto1.jpeg' %}" class="card-img-top" alt="Tosticarne" style="height: 280px; object-fit: cover;">
+                    <div class="card-body d-flex flex-column p-4">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h4 class="card-title mb-0">Tostios con carne</h4>
+                            <span class="badge bg-danger fs-6">$150.00</span>
+                        </div>
+                        <p class="card-text text-muted flex-grow-1">Tostitos preparados con carne suave marinada, verdura fresca picada y salsa especial estilo Jerez.</p>
+                        <a href="{% url 'productos' %}" class="btn btn-danger w-100 mt-3 py-2 fw-semibold">Ver en Catálogo</a>
                     </div>
                 </div>
             </div>
         </div>
+        <div class="text-center mt-5">
+            <a href="{% url 'productos' %}" class="btn btn-outline-danger btn-lg px-5 py-3 fw-bold rounded-pill shadow-sm">
+                <i class="bi bi-grid-fill me-2"></i> Explorar Menú y Comprar
+            </a>
+        </div>
     </section>
 
-    <section id="ubicacion" class="container my-5 text-center">
-        <h2 class="mb-4">Ubicación</h2>
-        <p>Visítanos y disfruta nuestros productos frescos.</p>
-        <p>Av. Paseo de la cruz #123, Aguascalientes, México</p>
-        <a class="btn btn-danger" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer">
-            Ver en Google Maps
-        </a>
+    <!-- ========== UBICACIÓN ========== -->
+    <section id="ubicacion" class="container my-5 py-4 text-center">
+        <div class="card border-0 shadow-sm p-4 p-md-5 bg-white rounded-4">
+            <h2 class="fw-bold mb-3"><i class="bi bi-geo-alt-fill text-danger me-2"></i> Nuestra Ubicación</h2>
+            <p class="lead text-muted mb-2">Visítanos y disfruta nuestros platillos en un ambiente familiar.</p>
+            <p class="fs-5 fw-semibold text-dark mb-4">Av. Paseo de la cruz #123, Aguascalientes, México</p>
+            <div class="d-flex justify-content-center gap-3">
+                <a class="btn btn-danger px-4 py-2" href="{% url 'ubicacion' %}">
+                    <i class="bi bi-map me-1"></i> Ver mapa e información
+                </a>
+            </div>
+        </div>
     </section>
 
     <!-- ========== BANNER DE COOKIES ========== -->
-    <div id="cookieBanner" class="alert alert-warning text-center fixed-bottom mb-0" style="display: none; z-index: 9999;">
+    <div id="cookieBanner" class="alert alert-warning text-center fixed-bottom mb-0 py-3 shadow-lg" style="display: none; z-index: 9999;">
         <div class="container">
             <div class="row align-items-center">
-                <div class="col-md-8">
-                    Usamos cookies para mejorar tu experiencia. Al continuar navegando, aceptas nuestra 
-                    <a href="politicas" class="alert-link">política de cookies</a>.
+                <div class="col-md-8 text-md-start">
+                    <i class="bi bi-shield-lock-fill text-warning me-1"></i> Usamos cookies para mejorar tu experiencia. Al continuar navegando, aceptas nuestra 
+                    <a href="{% url 'politicas_privacidad' %}" class="alert-link fw-bold">política de privacidad y cookies</a>.
                 </div>
-                <div class="col-md-4 text-md-end">
-                    <button type="button" class="btn btn-primary btn-sm" onclick="aceptarCookies()">Aceptar</button>
-                    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="rechazarCookies()">Rechazar</button>
+                <div class="col-md-4 text-md-end mt-2 mt-md-0">
+                    <button type="button" class="btn btn-primary btn-sm px-3" onclick="aceptarCookies()">Aceptar</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm px-3 ms-2" onclick="rechazarCookies()">Rechazar</button>
                 </div>
             </div>
         </div>
     </div>
 
     <!-- ========== FOOTER CON POLÍTICAS ========== -->
-    <footer class="bg-dark text-white py-4 mt-5" id="politicas">
+    <footer class="bg-dark text-white py-5 mt-5" id="politicas">
         <div class="container">
-            <div class="row">
+            <div class="row g-4">
                 <div class="col-md-6">
-                    <h5>El Camarón Crudo</h5>
-                    <p>© 2026 - Todos los derechos reservados</p>
+                    <h5 class="fw-bold text-white mb-3">El Camarón Crudo</h5>
+                    <p class="text-white-50">Sabor y frescura en mariscos y especialidades gastronómicas en Aguascalientes.</p>
+                    <p class="text-white-50 small mb-0">© 2026 El Camarón Crudo — Todos los derechos reservados.</p>
                 </div>
                 <div class="col-md-6 text-md-end">
-                    <h5>Políticas de Privacidad</h5>
-                    <p>
-                        Tus datos personales son tratados con confidencialidad. 
-                        No compartimos tu información con terceros sin tu consentimiento. 
-                        <a href="politicas" class="text-warning">Leer más</a>
+                    <h5 class="fw-bold text-white mb-3">Privacidad y Legal</h5>
+                    <p class="text-white-50">
+                        Tus datos personales son tratados con confidencialidad estricta conforme a la normativa vigente.
                     </p>
+                    <a href="{% url 'politicas_privacidad' %}" class="btn btn-sm btn-outline-warning">
+                        <i class="bi bi-shield-check me-1"></i> Leer Políticas de Privacidad
+                    </a>
                 </div>
             </div>
         </div>
@@ -167,5 +196,7 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <!-- Script para cookies -->
     <script src="{% static 'js/cookies.js' %}"></script>
+    <!-- Script para carrito -->
+    <script src="{% static 'js/cart.js' %}"></script>
 </body>
 </html>

@@ -80,9 +80,11 @@
                             {% endif %}
                         </a>
                     </li>
-                    <li class="nav-item"><a class="nav-link" href="{% url 'productos' %}"><i class="bi bi-box"></i> Productos</a></li>
-                    <li class="nav-item"><a class="nav-link" href="{% url 'registro' %}"><i class="bi bi-people"></i> Usuarios</a></li>
-                    <li class="nav-item"><a class="nav-link" href="{% url 'productos' %}"><i class="bi bi-cart"></i> Pedidos</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'scm:productos' %}"><i class="bi bi-box"></i> Gestión Productos</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'usuarios' %}"><i class="bi bi-people"></i> Usuarios CRM</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#pedidos-seccion"><i class="bi bi-cart"></i> Pedidos de Clientes</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'scm:proveedores' %}"><i class="bi bi-truck"></i> Proveedores</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'scm:reportes' %}"><i class="bi bi-graph-up"></i> Reportes SCM</a></li>
                 </ul>
             </div>
 
@@ -149,10 +151,10 @@
                         <div class="card stat-card stat-card-scm p-3">
                             <div class="d-flex justify-content-between align-items-center">
                                 <div>
-                                    <h6>Proveedores SCM</h6>
-                                    <h3 class="fw-bold text-teal">{{ total_proveedores }}</h3>
+                                    <h6>Ingresos Totales</h6>
+                                    <h3 class="fw-bold text-success">${{ ingresos|floatformat:2 }}</h3>
                                 </div>
-                                <i class="bi bi-truck stat-icon"></i>
+                                <i class="bi bi-currency-dollar stat-icon"></i>
                             </div>
                         </div>
                     </div>
@@ -182,35 +184,77 @@
                 </div>
 
                 <!-- Tabla de últimos pedidos -->
-                <div class="card mt-4 shadow-sm">
-                    <div class="card-header bg-danger text-white">
-                        <h5 class="mb-0">Últimos pedidos de clientes</h5>
+                <div id="pedidos-seccion" class="card mt-4 shadow-sm border-0">
+                    <div class="card-header bg-danger text-white d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0"><i class="bi bi-cart-fill me-2"></i> Últimos pedidos de clientes</h5>
+                        <span class="badge bg-white text-danger fw-bold">{{ total_pedidos }} en total</span>
                     </div>
                     <div class="card-body">
-                        <table class="table table-hover">
-                            <thead>
-                                <tr>
-                                    <th>#</th>
-                                    <th>Cliente</th>
-                                    <th>Producto</th>
-                                    <th>Total</th>
-                                    <th>Estado</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {% for pedido in ultimos_pedidos %}
-                                <tr>
-                                    <td>#{{ pedido.id }}</td>
-                                    <td>{{ pedido.nombre_cliente }}</td>
-                                    <td>{% for detalle in pedido.detalles.all %}{{ detalle.nombre_producto }}{% if not forloop.last %}, {% endif %}{% empty %}Sin productos{% endfor %}</td>
-                                    <td>${{ pedido.total|floatformat:2 }}</td>
-                                    <td><span class="badge bg-warning text-dark">{{ pedido.get_estado_display }}</span></td>
-                                </tr>
-                                {% empty %}
-                                <tr><td colspan="5" class="text-center">No hay pedidos recientes.</td></tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Fecha / Hora</th>
+                                        <th>Cliente</th>
+                                        <th>Contacto</th>
+                                        <th>Productos</th>
+                                        <th>Total</th>
+                                        <th>Estado</th>
+                                        <th>Acción</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for pedido in ultimos_pedidos %}
+                                    <tr>
+                                        <td class="fw-bold">#{{ pedido.id }}</td>
+                                        <td class="small text-muted">{{ pedido.creado_en|date:"d/m/Y H:i" }}</td>
+                                        <td>
+                                            <strong>{{ pedido.nombre_cliente }}</strong>
+                                            {% if pedido.direccion %}<br><small class="text-muted"><i class="bi bi-geo-alt"></i> {{ pedido.direccion|truncatechars:30 }}</small>{% endif %}
+                                        </td>
+                                        <td class="small">
+                                            <div><i class="bi bi-envelope"></i> {{ pedido.correo }}</div>
+                                            {% if pedido.telefono %}<div><i class="bi bi-telephone"></i> {{ pedido.telefono }}</div>{% endif %}
+                                        </td>
+                                        <td>
+                                            {% for detalle in pedido.detalles.all %}
+                                                <span class="badge bg-light text-dark border">{{ detalle.cantidad }}x {{ detalle.nombre_producto }}</span>
+                                            {% empty %}
+                                                <span class="text-muted">Sin detalles</span>
+                                            {% endfor %}
+                                        </td>
+                                        <td class="fw-bold text-danger">${{ pedido.total|floatformat:2 }}</td>
+                                        <td>
+                                            {% if pedido.estado == 'PAGADO' %}
+                                                <span class="badge bg-success">Pagado</span>
+                                            {% elif pedido.estado == 'EN_PREPARACION' %}
+                                                <span class="badge bg-info text-dark">En Preparación</span>
+                                            {% elif pedido.estado == 'ENTREGADO' %}
+                                                <span class="badge bg-primary">Entregado</span>
+                                            {% elif pedido.estado == 'CANCELADO' %}
+                                                <span class="badge bg-secondary">Cancelado</span>
+                                            {% else %}
+                                                <span class="badge bg-warning text-dark">{{ pedido.get_estado_display }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <form method="post" action="{% url 'pedido_cambiar_estado' pedido.id %}" class="d-flex gap-1 align-items-center">
+                                                {% csrf_token %}
+                                                <select name="estado" class="form-select form-select-sm" style="min-width: 120px;" onchange="this.form.submit()">
+                                                    {% for valor, etiqueta in estados_pedido %}
+                                                    <option value="{{ valor }}" {% if pedido.estado == valor %}selected{% endif %}>{{ etiqueta }}</option>
+                                                    {% endfor %}
+                                                </select>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                    {% empty %}
+                                    <tr><td colspan="8" class="text-center py-4 text-muted"><i class="bi bi-inbox fs-2 d-block mb-2"></i>No hay pedidos registrados en el sistema.</td></tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                 </div>
             </div>

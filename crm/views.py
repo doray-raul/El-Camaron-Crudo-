@@ -24,8 +24,8 @@ def login_view(request):
             | Q(email__iexact=identificador)
             | Q(first_name__iexact=identificador)
         )
-        usuario = None
-        if candidatos.count() == 1:
+        usuario = authenticate(request, username=identificador, password=password)
+        if usuario is None and candidatos.count() == 1:
             usuario = authenticate(
                 request,
                 username=candidatos.first().username,
@@ -42,16 +42,15 @@ def login_view(request):
 
 
 def logout_view(request):
-    if request.method == 'POST':
-        logout(request)
-        messages.success(request, 'Sesión cerrada correctamente.')
+    logout(request)
+    messages.success(request, 'Sesión cerrada correctamente.')
     return redirect('home')
 
 
 @login_required(login_url='/crm/login/')
 def dashboard_view(request):
     sincronizar_clientes_registrados()
-    clientes = Cliente.objects.filter(usuario__isnull=False)
+    clientes = Cliente.objects.filter(Q(usuario__isnull=True) | Q(usuario__is_staff=False))
     total_clientes = clientes.count()
 
     clientes_activos = clientes.filter(

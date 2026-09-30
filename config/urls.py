@@ -14,6 +14,7 @@ urlpatterns = [
     path('politicas/', views.politicas_privacidad, name='politicas_privacidad'),
     path('carrito/', views.carrito_view, name='carrito'),
     path('pago/', views.pago_view, name='pago'),
+    path('admin/pedidos/<int:pedido_id>/estado/', views.pedido_cambiar_estado_view, name='pedido_cambiar_estado'),
     path('crm/login/', crm_views.login_view, name='crm_login'),
     path('crm/logout/', crm_views.logout_view, name='crm_logout'),
     path('crm/', include('crm.urls')),

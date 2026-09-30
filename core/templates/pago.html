@@ -4,30 +4,116 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pago | El Camarón Crudo</title>
+    <title>Finalizar Pedido y Pago | El Camarón Crudo</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="{% static 'css/style.css' %}">
 </head>
 <body class="bg-light">
-    <nav class="navbar navbar-dark bg-danger"><div class="container"><a class="navbar-brand" href="{% url 'home' %}">El Camarón Crudo</a><a class="nav-link text-white" href="{% url 'carrito' %}"><i class="bi bi-cart3"></i> Volver al carrito</a></div></nav>
-    <main class="container py-5" style="max-width: 760px;">
-        <div class="alert alert-info"><i class="bi bi-info-circle"></i> Pasarela de demostración: no se realiza ningún cobro ni se guardan datos bancarios.</div>
-        <div class="card shadow-sm border-0"><div class="card-body p-4 p-md-5">
-            <h1 class="h3 mb-4">Información de pago</h1>
-            <form id="payment-form">
-                <div class="row g-3">
-                    <div class="col-12"><label for="nombre" class="form-label">Nombre del titular</label><input id="nombre" class="form-control" required></div>
-                    <div class="col-12"><label for="email" class="form-label">Correo electrónico</label><input id="email" type="email" class="form-control" required></div>
-                    <div class="col-12"><label for="numero" class="form-label">Número de tarjeta de prueba</label><input id="numero" inputmode="numeric" maxlength="19" placeholder="4242 4242 4242 4242" class="form-control" required></div>
-                    <div class="col-md-6"><label for="vencimiento" class="form-label">Vencimiento</label><input id="vencimiento" placeholder="MM/AA" class="form-control" required></div>
-                    <div class="col-md-6"><label for="cvv" class="form-label">CVV</label><input id="cvv" inputmode="numeric" maxlength="4" class="form-control" required></div>
+    <!-- Navbar -->
+    <nav class="navbar navbar-dark bg-danger">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center" href="{% url 'home' %}">
+                <img src="{% static 'img/Logo.jpeg' %}" alt="El Camarón Crudo" height="42" width="42" class="rounded-circle me-2">
+                El Camarón Crudo
+            </a>
+            <div class="navbar-nav ms-auto flex-row align-items-center gap-3">
+                <a class="nav-link text-white" href="{% url 'carrito' %}"><i class="bi bi-cart3"></i> Volver al carrito</a>
+                <a class="nav-link text-white" href="{% url 'productos' %}">Catálogo</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container py-5" style="max-width: 900px;">
+        <div id="demo-alert" class="alert alert-info d-flex align-items-center gap-2 shadow-sm border-0 mb-4" role="alert">
+            <i class="bi bi-info-circle-fill fs-5 text-info"></i>
+            <div>
+                <strong>Modo Demostración Activo:</strong> Puedes completar el pedido usando datos de prueba. Se registrará la orden real en la base de datos, se actualizará el inventario SCM y la trazabilidad de clientes en el CRM.
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <!-- Columna Formulario -->
+            <div class="col-lg-7">
+                <div class="card shadow-sm border-0 rounded-4">
+                    <div class="card-body p-4 p-md-5">
+                        <h1 class="h4 fw-bold mb-4 text-dark"><i class="bi bi-shield-check text-danger me-2"></i> Datos de Entrega y Pago</h1>
+                        <form id="payment-form">
+                            {% csrf_token %}
+                            <h6 class="text-uppercase text-muted fw-bold small mb-3">1. Datos del Cliente</h6>
+                            <div class="row g-3 mb-4">
+                                <div class="col-12">
+                                    <label for="nombre" class="form-label fw-semibold">Nombre Completo</label>
+                                    <input id="nombre" class="form-control form-control-lg fs-6" required 
+                                           value="{% if user.is_authenticated %}{{ user.get_full_name|default:user.username }}{% endif %}" 
+                                           placeholder="Ej. Juan Pérez López">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="email" class="form-label fw-semibold">Correo Electrónico</label>
+                                    <input id="email" type="email" class="form-control" required 
+                                           value="{% if user.is_authenticated %}{{ user.email }}{% endif %}" 
+                                           placeholder="juan@ejemplo.com">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="telefono" class="form-label fw-semibold">Teléfono de Contacto</label>
+                                    <input id="telefono" type="tel" class="form-control" required placeholder="449 123 4567">
+                                </div>
+                                <div class="col-12">
+                                    <label for="direccion" class="form-label fw-semibold">Dirección de Entrega</label>
+                                    <input id="direccion" class="form-control" required placeholder="Calle, Número, Colonia, Ciudad">
+                                </div>
+                            </div>
+
+                            <h6 class="text-uppercase text-muted fw-bold small mb-3">2. Método de Pago (Tarjeta)</h6>
+                            <div class="row g-3">
+                                <div class="col-12">
+                                    <label for="numero" class="form-label fw-semibold">Número de Tarjeta</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="bi bi-credit-card-2-front"></i></span>
+                                        <input id="numero" inputmode="numeric" maxlength="19" placeholder="4242 •••• •••• 4242" class="form-control" required value="4242 4242 4242 4242">
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <label for="vencimiento" class="form-label fw-semibold">Vencimiento</label>
+                                    <input id="vencimiento" placeholder="12/28" class="form-control" required value="12/28">
+                                </div>
+                                <div class="col-6">
+                                    <label for="cvv" class="form-label fw-semibold">CVV</label>
+                                    <input id="cvv" inputmode="numeric" maxlength="4" placeholder="123" class="form-control" required value="123">
+                                </div>
+                            </div>
+
+                            <button id="btn-confirmar-pago" class="btn btn-danger btn-lg w-100 mt-4 py-3 fw-bold shadow-sm" type="submit">
+                                <i class="bi bi-lock-fill me-1"></i> Confirmar y Pagar Pedido
+                            </button>
+                        </form>
+                    </div>
                 </div>
-                <button class="btn btn-danger w-100 mt-4" type="submit"><i class="bi bi-lock-fill"></i> Confirmar pedido de prueba</button>
-            </form>
-            <div id="payment-result" class="alert alert-success mt-4 d-none" role="status"></div>
-        </div></div>
+            </div>
+
+            <!-- Columna Resumen -->
+            <div class="col-lg-5">
+                <div id="resumen-pago-card" class="card shadow-sm border-0 rounded-4 sticky-top" style="top: 20px;">
+                    <div class="card-header bg-white border-0 pt-4 px-4 pb-0">
+                        <h5 class="fw-bold text-dark mb-0">Resumen del Pedido</h5>
+                    </div>
+                    <div class="card-body p-4">
+                        <div id="resumen-pago-items">
+                            <!-- Inyectado por cart.js -->
+                            <div class="text-center py-3 text-muted">Cargando productos...</div>
+                        </div>
+                        <div class="alert alert-light border mt-3 mb-0 small text-muted">
+                            <i class="bi bi-truck text-danger me-1"></i> Envío local inmediato en Aguascalientes.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="payment-result" class="d-none"></div>
     </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script src="{% static 'js/cart.js' %}"></script>
 </body>
 </html>
