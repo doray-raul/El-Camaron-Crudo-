@@ -148,6 +148,8 @@ USE_TZ = True
 # La barra inicial hace que los recursos se busquen siempre desde la raíz del
 # sitio, también cuando se navega a /productos/, /login/, etc.
 STATIC_URL = '/static/'
+MEDIA_URL = '/media/'
+MEDIA_ROOT = BASE_DIR / 'media'
 
 # Mantiene los identificadores nuevos alineados con las migraciones existentes.
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'

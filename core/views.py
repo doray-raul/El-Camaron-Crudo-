@@ -12,16 +12,19 @@ from django.shortcuts import get_object_or_404, redirect, render
 
 from .models import DetallePedido, Pedido, Producto
 from scm.models import MovimientoInventario, Proveedor, SCMPedido
-from scm.services import registrar_movimiento
+from scm.services import registrar_movimiento, verificar_stock
 from crm.models import Cliente, Interaccion
 
 
 def home(request):
-    return render(request, 'index.html')
+    for prod in Producto.objects.filter(stock__lte=F('stock_minimo'), estrategia='PUSH'):
+        verificar_stock(prod)
+    productos = Producto.objects.all().order_by('-id')
+    return render(request, 'index.html', {'productos': productos})
 
 
 def productos_view(request):
-    productos = Producto.objects.filter(disponible=True)
+    productos = Producto.objects.all().order_by('-id')
     return render(request, 'productos.html', {'productos': productos})
 
 
@@ -31,6 +34,10 @@ def ubicacion_view(request):
 
 @user_passes_test(lambda user: user.is_staff, login_url='login')
 def admin_panel_view(request):
+    # Evaluar stock para sincronizar pedidos automáticos PUSH y alertas
+    for prod in Producto.objects.filter(stock__lte=F('stock_minimo')):
+        verificar_stock(prod)
+
     pedidos = Pedido.objects.prefetch_related('detalles').all()
     stock_bajo_count = Producto.objects.filter(stock__lte=F('stock_minimo')).count()
     context = {
@@ -155,7 +162,20 @@ def pago_view(request):
 
             prod = Producto.objects.filter(id=prod_id).first()
             if not prod:
-                continue
+                return JsonResponse({'success': False, 'error': f'Producto #{prod_id} no encontrado.'}, status=400)
+
+            # Validación estricta: NO permitir pedir más de lo que hay en inventario
+            if prod.stock <= 0:
+                return JsonResponse({
+                    'success': False,
+                    'error': f"El producto '{prod.nombre}' se encuentra agotado actualmente."
+                }, status=400)
+
+            if cant > prod.stock:
+                return JsonResponse({
+                    'success': False,
+                    'error': f"No es posible pedir más de lo que hay en existencia. Stock disponible de '{prod.nombre}': {prod.stock} unidad(es), y solicitaste {cant}."
+                }, status=400)
 
             subtotal += prod.precio * cant
             detalles_data.append((prod, cant, prod.precio))

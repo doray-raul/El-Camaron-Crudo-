@@ -8,6 +8,7 @@ from django.contrib import messages
 from django.db.models import Q, Max, Count
 from django.utils import timezone
 
+from core.models import Producto
 from .models import Cliente, Interaccion, sincronizar_clientes_registrados
 from .forms import ClienteForm, InteraccionForm, UsuarioForm
 
@@ -104,6 +105,32 @@ def dashboard_view(request):
     }
 
     return render(request, 'crm/dashboard.html', context)
+
+
+@login_required(login_url='/crm/login/')
+def productos_view(request):
+    query = request.GET.get('q', '').strip()
+    categoria = request.GET.get('categoria', '').strip()
+    productos = Producto.objects.select_related('proveedor').all()
+
+    if query:
+        productos = productos.filter(
+            Q(nombre__icontains=query) |
+            Q(categoria__icontains=query) |
+            Q(descripcion__icontains=query)
+        )
+
+    if categoria:
+        productos = productos.filter(categoria=categoria)
+
+    categorias = Producto.objects.values_list('categoria', flat=True).distinct()
+
+    return render(request, 'crm/productos.html', {
+        'productos': productos,
+        'query': query,
+        'categoria_seleccionada': categoria,
+        'categorias': categorias,
+    })
 
 
 @login_required(login_url='/crm/login/')
@@ -235,7 +262,7 @@ def editar_cliente_view(request, cliente_id):
         return redirect('detalle_cliente', cliente_id=cliente.id)
 
     if request.method == 'POST':
-        form = ClienteForm(request.POST, instance=cliente)
+        form = ClienteForm(request.POST, request.FILES, instance=cliente)
 
         if form.is_valid():
             cliente = form.save()

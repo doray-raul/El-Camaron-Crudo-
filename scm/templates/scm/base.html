@@ -300,5 +300,114 @@
     <!-- Scripts adicionales por pantalla -->
     {% block scripts %}
     {% endblock %}
+
+    <!-- ===== PUSH POLLING: Notificaciones en tiempo real ===== -->
+    <div id="push-toast-container"
+         class="fixed bottom-5 right-5 z-50 flex flex-col gap-3 max-w-sm w-full pointer-events-none"
+         style="width:360px;">
+    </div>
+
+    <script>
+    (function() {
+        // IDs ya mostrados en esta sesión para no repetir
+        const mostrados = new Set(
+            JSON.parse(sessionStorage.getItem('push_notif_ids') || '[]')
+        );
+
+        function guardarMostrados() {
+            sessionStorage.setItem('push_notif_ids', JSON.stringify([...mostrados]));
+        }
+
+        function crearToast(alerta) {
+            const container = document.getElementById('push-toast-container');
+            if (!container) return;
+
+            const esPush = alerta.folio !== null;
+            const colorClase = esPush
+                ? 'border-amber-400 bg-amber-50'
+                : 'border-rose-400 bg-rose-50';
+            const icono = esPush ? '⚡' : '⚠️';
+            const tituloColor = esPush ? 'text-amber-800' : 'text-rose-800';
+            const textoColor = esPush ? 'text-amber-700' : 'text-rose-700';
+            const badgeClase = esPush
+                ? 'bg-amber-500 text-white'
+                : 'bg-rose-500 text-white';
+
+            const div = document.createElement('div');
+            div.className = `pointer-events-auto rounded-2xl border-2 shadow-xl p-4 animate-fadeIn ${colorClase}`;
+            div.style.cssText = 'animation: slideInRight 0.4s ease; opacity:1;';
+
+            let pedidoHTML = '';
+            if (esPush) {
+                pedidoHTML = `
+                    <div class="mt-2 flex items-center gap-2 text-xs font-bold ${tituloColor}">
+                        <span class="px-2 py-0.5 rounded-lg ${badgeClase} text-[11px]">
+                            📦 Pedido ${alerta.folio}
+                        </span>
+                        <span>${alerta.cantidad_pedida} unidades ordenadas automáticamente</span>
+                    </div>`;
+            }
+
+            div.innerHTML = `
+                <div class="flex items-start justify-between gap-3">
+                    <div class="flex-1">
+                        <p class="text-sm font-extrabold ${tituloColor}">${icono} ${alerta.titulo}</p>
+                        <p class="text-xs ${textoColor} mt-0.5 leading-snug">${alerta.mensaje}</p>
+                        ${pedidoHTML}
+                        <p class="text-[10px] text-slate-400 mt-1.5">${alerta.creado_en}</p>
+                    </div>
+                    <button onclick="this.closest('[data-toast]').remove()"
+                            class="text-slate-400 hover:text-slate-700 flex-shrink-0 text-lg leading-none">×</button>
+                </div>`;
+            div.setAttribute('data-toast', alerta.id);
+
+            container.prepend(div);
+
+            // Auto-ocultar a los 12 segundos
+            setTimeout(() => {
+                div.style.transition = 'opacity 0.5s';
+                div.style.opacity = '0';
+                setTimeout(() => div.remove(), 500);
+            }, 12000);
+        }
+
+        async function consultarAlertas() {
+            try {
+                const resp = await fetch('/scm/api/alertas-push/', {
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                });
+                if (!resp.ok) return;
+                const data = await resp.json();
+
+                // Actualizar contador campana
+                const badge = document.querySelector('[data-notif-count]');
+                if (badge) badge.textContent = data.total_activas;
+
+                // Mostrar toasts para nuevas alertas
+                (data.alertas || []).forEach(alerta => {
+                    if (!mostrados.has(alerta.id)) {
+                        mostrados.add(alerta.id);
+                        crearToast(alerta);
+                    }
+                });
+                guardarMostrados();
+            } catch(e) {
+                // Silenciar errores de red
+            }
+        }
+
+        // Primera consulta al cargar la página (con pequeño retraso)
+        setTimeout(consultarAlertas, 2000);
+        // Polling cada 30 segundos
+        setInterval(consultarAlertas, 30000);
+    })();
+    </script>
+
+    <style>
+    @keyframes slideInRight {
+        from { transform: translateX(110%); opacity: 0; }
+        to   { transform: translateX(0);   opacity: 1; }
+    }
+    </style>
 </body>
 </html>

@@ -160,9 +160,17 @@ class SCMPedido(models.Model):
 
     @classmethod
     def generar_siguiente_folio(cls):
-        ultimo = cls.objects.order_by('-id').first()
-        nuevo_id = (ultimo.id + 1) if ultimo else 1
-        return f'PC-{nuevo_id:03d}'
+        import re
+        max_num = 0
+        for p in cls.objects.all():
+            m = re.search(r'\d+', p.folio)
+            if m:
+                max_num = max(max_num, int(m.group()))
+        max_id = cls.objects.order_by('-id').values_list('id', flat=True).first() or 0
+        siguiente = max(max_num + 1, max_id + 1)
+        while cls.objects.filter(folio=f'PC-{siguiente:03d}').exists():
+            siguiente += 1
+        return f'PC-{siguiente:03d}'
 
 
 class NotificacionStock(models.Model):

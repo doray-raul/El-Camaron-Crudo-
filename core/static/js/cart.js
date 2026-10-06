@@ -36,16 +36,35 @@
     }
 
     function addProduct(button) {
+        const stockAttr = button.dataset.stock;
+        const stock = stockAttr !== undefined ? parseInt(stockAttr) : 999;
+
+        if (!isNaN(stock) && stock <= 0) {
+            alert('Este producto no tiene existencias disponibles en este momento.');
+            return;
+        }
+
         const product = {
             id: button.dataset.id,
             nombre: button.dataset.nombre,
             precio: Number(button.dataset.precio),
             imagen: button.dataset.imagen,
+            stock: isNaN(stock) ? 999 : stock,
         };
         const cart = getCart();
         const existing = cart.find((item) => String(item.id) === String(product.id));
-        if (existing) existing.cantidad = (existing.cantidad || 1) + 1;
-        else cart.push({ ...product, cantidad: 1 });
+
+        if (existing) {
+            const currentStock = (typeof existing.stock === 'number') ? existing.stock : product.stock;
+            if (existing.cantidad >= currentStock) {
+                alert(`No puedes pedir más de lo que hay en existencia. Stock disponible de '${product.nombre}': ${currentStock} piezas.`);
+                return;
+            }
+            existing.cantidad = (existing.cantidad || 1) + 1;
+            existing.stock = currentStock;
+        } else {
+            cart.push({ ...product, cantidad: 1 });
+        }
         saveCart(cart);
 
         const original = button.innerHTML;
@@ -64,13 +83,30 @@
         if (!container) return;
         const cart = getCart();
         const subtotal = cart.reduce((total, item) => total + item.precio * item.cantidad, 0);
-        container.innerHTML = cart.length ? cart.map((item) => `
-            <article class="card shadow-sm border-0 mb-3"><div class="card-body d-flex align-items-center gap-3">
-                <img src="/static/${item.imagen}" alt="${item.nombre}" width="80" height="80" style="object-fit:cover" class="rounded">
-                <div class="flex-grow-1"><h2 class="h5 mb-1">${item.nombre}</h2><span class="text-muted">${money(item.precio)} c/u</span></div>
-                <div class="input-group" style="width:120px"><button class="btn btn-outline-secondary" data-change="-1" data-id="${item.id}">−</button><span class="form-control text-center">${item.cantidad}</span><button class="btn btn-outline-secondary" data-change="1" data-id="${item.id}">+</button></div>
-                <strong>${money(item.precio * item.cantidad)}</strong><button class="btn btn-link text-danger" aria-label="Eliminar ${item.nombre}" data-remove="${item.id}"><i class="bi bi-trash"></i></button>
-            </div></article>`).join('') : '<div class="card border-0 shadow-sm"><div class="card-body text-center py-5"><i class="bi bi-cart-x fs-1 text-muted"></i><p class="mt-3 mb-0">Tu carrito está vacío.</p><a href="/productos/" class="btn btn-danger btn-sm mt-3">Ver productos</a></div></div>';
+        let hayExceso = false;
+
+        container.innerHTML = cart.length ? cart.map((item) => {
+            const excede = (typeof item.stock === 'number' && item.cantidad > item.stock);
+            if (excede) hayExceso = true;
+
+            return `
+            <article class="card shadow-sm border-0 mb-3 ${excede ? 'border-danger' : ''}"><div class="card-body d-flex align-items-center gap-3">
+                <img src="/static/${item.imagen}" alt="${item.nombre}" width="80" height="80" style="object-fit:cover" class="rounded" onerror="this.onerror=null; this.src='/static/img/Logo.jpeg';">
+                <div class="flex-grow-1">
+                    <h2 class="h5 mb-1">${item.nombre}</h2>
+                    <span class="text-muted">${money(item.precio)} c/u</span>
+                    ${typeof item.stock === 'number' ? `<small class="text-muted d-block">Disponibles: <span class="fw-bold">${item.stock}</span></small>` : ''}
+                    ${excede ? `<span class="badge bg-danger mt-1">Excede existencias (máximo ${item.stock})</span>` : ''}
+                </div>
+                <div class="input-group" style="width:120px">
+                    <button class="btn btn-outline-secondary" data-change="-1" data-id="${item.id}">−</button>
+                    <span class="form-control text-center">${item.cantidad}</span>
+                    <button class="btn btn-outline-secondary" data-change="1" data-id="${item.id}">+</button>
+                </div>
+                <strong>${money(item.precio * item.cantidad)}</strong>
+                <button class="btn btn-link text-danger" aria-label="Eliminar ${item.nombre}" data-remove="${item.id}"><i class="bi bi-trash"></i></button>
+            </div></article>`;
+        }).join('') : '<div class="card border-0 shadow-sm"><div class="card-body text-center py-5"><i class="bi bi-cart-x fs-1 text-muted"></i><p class="mt-3 mb-0">Tu carrito está vacío.</p><a href="/productos/" class="btn btn-danger btn-sm mt-3">Ver productos</a></div></div>';
         
         const subtotalElem = document.querySelector('#cart-subtotal');
         if (subtotalElem) subtotalElem.textContent = money(subtotal);
@@ -78,7 +114,14 @@
         if (totalElem) totalElem.textContent = money(subtotal);
 
         const checkout = document.querySelector('#checkout-button');
-        if (checkout) checkout.classList.toggle('disabled', cart.length === 0);
+        if (checkout) {
+            checkout.classList.toggle('disabled', cart.length === 0 || hayExceso);
+            if (hayExceso) {
+                checkout.setAttribute('title', 'Ajusta las cantidades para no exceder las existencias disponibles.');
+            } else {
+                checkout.removeAttribute('title');
+            }
+        }
     }
 
     function renderPaymentSummary() {
@@ -120,7 +163,12 @@
             const cart = getCart(); 
             const item = cart.find((entry) => String(entry.id) === String(change.dataset.id));
             if (item) { 
-                item.cantidad += Number(change.dataset.change); 
+                const delta = Number(change.dataset.change);
+                if (delta > 0 && typeof item.stock === 'number' && item.cantidad + delta > item.stock) {
+                    alert(`No es posible pedir más de lo que hay en existencia. Solo hay ${item.stock} piezas de '${item.nombre}'.`);
+                    return;
+                }
+                item.cantidad += delta; 
                 saveCart(cart.filter((entry) => entry.cantidad > 0)); 
                 renderCart(); 
             }

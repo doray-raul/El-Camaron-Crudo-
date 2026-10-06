@@ -16,6 +16,7 @@ router.register(r'api/clientes', ClienteViewSet, basename='cliente')
 
 urlpatterns = [
     path('', views.dashboard_view, name='dashboard'),
+    path('productos/', views.productos_view, name='productos_crm'),
     path('clientes/', views.clientes_view, name='clientes'),
     path('clientes/nuevo/', views.nuevo_cliente_view, name='nuevo_cliente'),
     path('clientes/<int:cliente_id>/', views.detalle_cliente_view, name='detalle_cliente'),

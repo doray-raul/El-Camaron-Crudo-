@@ -106,32 +106,53 @@
             <p class="text-muted">Preparados al momento con ingredientes de primera calidad</p>
         </div>
         <div class="row g-4 justify-content-center">
-            <div class="col-md-6 col-lg-5">
-                <div id="producto-ceviche" class="card h-100 shadow border-0 overflow-hidden">
-                    <img src="{% static 'img/camaron.jpg' %}" class="card-img-top" alt="Ceviche de Camarón" style="height: 280px; object-fit: cover;">
-                    <div class="card-body d-flex flex-column p-4">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <h4 class="card-title mb-0">Ceviche de Camarón</h4>
-                            <span class="badge bg-danger fs-6">$120.00</span>
+            {% for producto in productos %}
+            <div class="col-md-6 col-lg-3">
+                <div class="card h-100 shadow-sm border-0 rounded-4 overflow-hidden d-flex flex-column hover-shadow transition">
+                    <img src="{% static producto.imagen %}" class="card-img-top" alt="{{ producto.nombre }}" style="height: 200px; object-fit: cover;" onerror="this.onerror=null; this.src='{% static 'img/Logo.jpeg' %}';">
+                    <div class="card-body d-flex flex-column p-3">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <h5 class="card-title mb-0 fw-bold fs-6">{{ producto.nombre }}</h5>
+                            <span class="badge bg-danger fs-6">${{ producto.precio }}</span>
                         </div>
-                        <p class="card-text text-muted flex-grow-1">Fresco y picante, con camarón de bahía seleccionado, aguacate, pepino y nuestro toque especial.</p>
-                        <a href="{% url 'productos' %}" class="btn btn-danger w-100 mt-3 py-2 fw-semibold">Ver en Catálogo</a>
+
+                        <div class="mb-2">
+                            {% if producto.stock <= 0 %}
+                                <span class="badge bg-secondary"><i class="bi bi-x-circle me-1"></i> Agotado</span>
+                            {% elif producto.stock <= producto.stock_minimo %}
+                                <span class="badge bg-warning text-dark"><i class="bi bi-exclamation-triangle me-1"></i> Últimas {{ producto.stock }} piezas</span>
+                            {% else %}
+                                <span class="badge bg-success-subtle text-success border border-success-subtle"><i class="bi bi-check-circle me-1"></i> Disponible ({{ producto.stock }})</span>
+                            {% endif %}
+                        </div>
+
+                        <p class="card-text text-muted small flex-grow-1 mb-3">{{ producto.descripcion|default:"Botana fresca preparada al momento."|truncatechars:90 }}</p>
+
+                        <div class="mt-auto">
+                            {% if producto.stock > 0 %}
+                                <button type="button" class="btn btn-danger w-100 py-2 fw-semibold"
+                                        data-agregar-carrito
+                                        data-id="{{ producto.id }}"
+                                        data-nombre="{{ producto.nombre }}"
+                                        data-precio="{{ producto.precio }}"
+                                        data-imagen="{{ producto.imagen }}"
+                                        data-stock="{{ producto.stock }}">
+                                    <i class="bi bi-cart-plus me-1"></i> Agregar al carrito
+                                </button>
+                            {% else %}
+                                <button type="button" class="btn btn-secondary w-100 py-2 fw-semibold" disabled>
+                                    <i class="bi bi-slash-circle me-1"></i> Sin existencia
+                                </button>
+                            {% endif %}
+                        </div>
                     </div>
                 </div>
             </div>
-            <div class="col-md-6 col-lg-5">
-                <div id="producto-ajillo" class="card h-100 shadow border-0 overflow-hidden">
-                    <img src="{% static 'img/Producto1.jpeg' %}" class="card-img-top" alt="Tosticarne" style="height: 280px; object-fit: cover;">
-                    <div class="card-body d-flex flex-column p-4">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <h4 class="card-title mb-0">Tostios con carne</h4>
-                            <span class="badge bg-danger fs-6">$150.00</span>
-                        </div>
-                        <p class="card-text text-muted flex-grow-1">Tostitos preparados con carne suave marinada, verdura fresca picada y salsa especial estilo Jerez.</p>
-                        <a href="{% url 'productos' %}" class="btn btn-danger w-100 mt-3 py-2 fw-semibold">Ver en Catálogo</a>
-                    </div>
-                </div>
+            {% empty %}
+            <div class="col-12 text-center py-5">
+                <p class="text-muted fs-5">No hay productos registrados en el menú por el momento.</p>
             </div>
+            {% endfor %}
         </div>
         <div class="text-center mt-5">
             <a href="{% url 'productos' %}" class="btn btn-outline-danger btn-lg px-5 py-3 fw-bold rounded-pill shadow-sm">

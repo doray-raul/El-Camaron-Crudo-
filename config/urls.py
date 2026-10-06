@@ -1,3 +1,5 @@
+from django.conf import settings
+from django.conf.urls.static import static
 from django.urls import include, path
 
 from core import views
@@ -23,3 +25,5 @@ urlpatterns = [
     # ni una base de datos.
     path('admin/', views.admin_panel_view),
 ]
+
+urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

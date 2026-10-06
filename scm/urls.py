@@ -6,6 +6,7 @@ app_name = 'scm'
 urlpatterns = [
     # 1. Inicio
     path('', views.inicio_view, name='inicio'),
+    path('api/productos/', views.api_productos_view, name='api_productos'),
 
     # 2 & 3. Productos
     path('productos/', views.productos_view, name='productos'),
@@ -43,4 +44,10 @@ urlpatterns = [
     # Notificaciones de stock
     path('notificaciones/', views.notificaciones_view, name='notificaciones'),
     path('notificaciones/<int:notif_id>/leida/', views.notificacion_marcar_leida_view, name='notificacion_marcar_leida'),
+
+    # Verificación manual / forzada de PUSH
+    path('verificar-push/', views.verificar_push_view, name='verificar_push'),
+
+    # API JSON: alertas PUSH para polling del frontend
+    path('api/alertas-push/', views.api_alertas_push_view, name='api_alertas_push'),
 ]

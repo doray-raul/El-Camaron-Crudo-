@@ -82,14 +82,46 @@ def productos_view(request):
 
 
 @login_required(login_url='/crm/login/')
+def api_productos_view(request):
+    productos = Producto.objects.select_related('proveedor').all()
+    datos = []
+    for producto in productos:
+        datos.append({
+            'id': producto.id,
+            'nombre': producto.nombre,
+            'descripcion': producto.descripcion,
+            'categoria': producto.categoria,
+            'proveedor': producto.proveedor.nombre if producto.proveedor else None,
+            'stock': producto.stock,
+            'stock_minimo': producto.stock_minimo,
+            'estrategia': producto.estrategia,
+            'precio': float(producto.precio),
+            'imagen_url': producto.imagen_url,
+        })
+    return JsonResponse({'productos': datos})
+
+
+@login_required(login_url='/crm/login/')
 def producto_crear_view(request):
     if request.method == 'POST':
-        form = ProductoForm(request.POST)
+        form = ProductoForm(request.POST, request.FILES)
         if form.is_valid():
             producto = form.save()
-            verificar_stock(producto, request=request)
-            messages.success(request, f"Producto '{producto.nombre}' creado exitosamente.")
+            notif = verificar_stock(producto, request=request)
+            if producto.estrategia == 'PUSH' and notif and notif.pedido_generado:
+                messages.success(
+                    request,
+                    f"Producto '{producto.nombre}' dado de alta exitosamente. "
+                    f"⚡ PUSH Automático: Stock bajo detectado ({producto.stock} <= {producto.stock_minimo}), "
+                    f"se generó el pedido de reposición {notif.pedido_generado.folio} por {notif.pedido_generado.cantidad} piezas."
+                )
+            else:
+                messages.success(request, f"Producto '{producto.nombre}' dado de alta exitosamente y disponible en el catálogo.")
             return redirect('scm:productos')
+        else:
+            for field, errs in form.errors.items():
+                for e in errs:
+                    messages.error(request, f"{field}: {e}")
     else:
         form = ProductoForm()
 
@@ -105,12 +137,24 @@ def producto_crear_view(request):
 def producto_editar_view(request, producto_id):
     producto = get_object_or_404(Producto, id=producto_id)
     if request.method == 'POST':
-        form = ProductoForm(request.POST, instance=producto)
+        form = ProductoForm(request.POST, request.FILES, instance=producto)
         if form.is_valid():
             prod = form.save()
-            verificar_stock(prod, request=request)
-            messages.success(request, f"Producto '{prod.nombre}' actualizado correctamente.")
+            notif = verificar_stock(prod, request=request)
+            if prod.estrategia == 'PUSH' and notif and notif.pedido_generado:
+                messages.success(
+                    request,
+                    f"Producto '{prod.nombre}' actualizado. "
+                    f"⚡ PUSH Automático: Stock bajo ({prod.stock} <= {prod.stock_minimo}), "
+                    f"se generó la orden de reposición {notif.pedido_generado.folio} ({notif.pedido_generado.cantidad} uds)."
+                )
+            else:
+                messages.success(request, f"Producto '{prod.nombre}' actualizado correctamente.")
             return redirect('scm:productos')
+        else:
+            for field, errs in form.errors.items():
+                for e in errs:
+                    messages.error(request, f"{field}: {e}")
     else:
         form = ProductoForm(instance=producto)
 
@@ -198,6 +242,13 @@ def proveedor_editar_view(request, proveedor_id):
 def proveedor_eliminar_view(request, proveedor_id):
     proveedor = get_object_or_404(Proveedor, id=proveedor_id)
     if request.method == 'POST':
+        productos_relacionados = proveedor.productos.count()
+        if productos_relacionados > 0:
+            messages.error(
+                request,
+                f"No se puede eliminar: el proveedor tiene {productos_relacionados} productos asociados"
+            )
+            return redirect('scm:proveedores')
         nombre = proveedor.nombre
         proveedor.delete()
         messages.success(request, f"Proveedor '{nombre}' eliminado.")
@@ -521,3 +572,79 @@ def notificacion_marcar_leida_view(request, notif_id):
     notif.leida = True
     notif.save()
     return redirect(request.META.get('HTTP_REFERER', 'scm:notificaciones'))
+
+
+@login_required(login_url='/crm/login/')
+def api_alertas_push_view(request):
+    """
+    Endpoint JSON para polling del frontend.
+    Devuelve notificaciones de stock no leídas (PUSH y stock bajo) de los últimos 5 minutos.
+    Usado por el JavaScript de base.html para mostrar toasts en tiempo real.
+    """
+    from django.utils import timezone as tz
+    import datetime
+
+    # Solo notificaciones no leídas y no atendidas de los últimos 5 minutos
+    hace_5min = tz.now() - datetime.timedelta(minutes=5)
+    notifs = NotificacionStock.objects.select_related('producto', 'pedido_generado').filter(
+        leida=False,
+        atendida=False,
+        creado_en__gte=hace_5min,
+    ).order_by('-creado_en')[:10]
+
+    data = []
+    for n in notifs:
+        data.append({
+            'id': n.id,
+            'titulo': n.titulo,
+            'mensaje': n.mensaje,
+            'nivel': n.nivel,
+            'producto': n.producto.nombre,
+            'stock': n.producto.stock,
+            'stock_minimo': n.producto.stock_minimo,
+            'folio': n.pedido_generado.folio if n.pedido_generado else None,
+            'cantidad_pedida': n.pedido_generado.cantidad if n.pedido_generado else None,
+            'creado_en': n.creado_en.strftime('%d/%m/%Y %H:%M'),
+        })
+
+    total_activas = NotificacionStock.objects.filter(atendida=False).count()
+    return JsonResponse({'alertas': data, 'total_activas': total_activas})
+
+
+@login_required(login_url='/crm/login/')
+def verificar_push_view(request):
+    """
+    Dispara manualmente la verificación de stock PUSH en todos los productos.
+    Crea pedidos de reposición si el stock está bajo el mínimo y aún no hay uno pendiente.
+    """
+    detalles = []
+    for prod in Producto.objects.filter(estrategia='PUSH'):
+        if prod.stock <= prod.stock_minimo:
+            pedido_activo = SCMPedido.objects.filter(
+                producto=prod,
+                estado__in=[SCMPedido.EstadoPedido.PENDIENTE, SCMPedido.EstadoPedido.EN_PROCESO]
+            ).first()
+            if not pedido_activo:
+                notif = verificar_stock(prod, request=None)
+                if notif and notif.pedido_generado:
+                    detalles.append(
+                        f"'{prod.nombre}' → {notif.pedido_generado.folio} ({notif.pedido_generado.cantidad} uds)"
+                    )
+            else:
+                # Ya tenía pedido, solo actualizar notif
+                verificar_stock(prod, request=None)
+
+    if detalles:
+        lista = ' | '.join(detalles)
+        messages.success(
+            request,
+            f"⚡ PUSH AUTOMÁTICO: Se generaron {len(detalles)} orden(es) de reposición → {lista}"
+        )
+    else:
+        messages.info(
+            request,
+            "✅ Verificación PUSH: Todos los productos PUSH están al día (sin nuevas órdenes necesarias)."
+        )
+
+    next_url = request.META.get('HTTP_REFERER') or '/scm/'
+    return redirect(next_url)

@@ -28,6 +28,12 @@ class Cliente(models.Model):
     nombre = models.CharField(max_length=100)
     correo = models.EmailField(blank=True)
     telefono = models.CharField(max_length=20, blank=True)
+    foto = models.CharField(
+        max_length=255,
+        default='img/Logo.jpeg',
+        blank=True,
+        help_text='Ruta de foto o avatar del cliente.'
+    )
     etapa_crm = models.CharField(
         max_length=20,
         choices=ETAPAS,
@@ -39,6 +45,15 @@ class Cliente(models.Model):
         default='ACTIVO'
     )
     fecha_registro = models.DateTimeField(auto_now_add=True)
+
+    @property
+    def foto_url(self):
+        if self.foto:
+            f_str = str(self.foto).strip()
+            if f_str.startswith('http') or f_str.startswith('/static/'):
+                return f_str
+            return f'/static/{f_str}'
+        return '/static/img/Logo.jpeg'
 
     def __str__(self):
         return self.nombre

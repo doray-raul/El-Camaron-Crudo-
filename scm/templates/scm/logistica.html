@@ -7,9 +7,17 @@
 <div class="max-w-7xl mx-auto space-y-8">
 
     <!-- Top Bar -->
-    <div>
-        <h1 class="text-2xl font-black text-slate-800 tracking-tight">Logística – Estrategias de Reposición</h1>
-        <p class="text-xs text-slate-500">Configuración y comparativa de modelos de abastecimiento Push (anticipado) y Pull (bajo demanda).</p>
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-black text-slate-800 tracking-tight">Logística – Estrategias de Reposición</h1>
+            <p class="text-xs text-slate-500">Configuración y comparativa de modelos de abastecimiento Push (anticipado) y Pull (bajo demanda).</p>
+        </div>
+        <div>
+            <a href="{% url 'scm:verificar_push' %}"
+               class="inline-flex items-center gap-2 bg-amber-500 hover:bg-amber-400 text-slate-900 text-xs font-extrabold px-4 py-2.5 rounded-xl transition shadow-sm">
+                <i class="bi bi-lightning-charge-fill text-amber-900"></i> Evaluar Reposición PUSH Ahora
+            </a>
+        </div>
     </div>
 
     <!-- SECCIÓN 1: PANTALLA 9 - CONFIGURAR ESTRATEGIA -->

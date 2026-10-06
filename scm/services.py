@@ -1,98 +1,156 @@
 from django.contrib import messages
-from django.db.models import F
 from core.models import Producto
-from .models import Proveedor, MovimientoInventario, SCMPedido, NotificacionStock
+from .models import MovimientoInventario, SCMPedido, NotificacionStock, Proveedor
 
 
 def verificar_stock(producto, request=None):
     """
     Evalúa el stock de un producto contra su stock mínimo.
-    Si está bajo en stock:
-      1. Genera una Notificación de Stock si no existe una activa.
-      2. Si la estrategia es PUSH, genera automáticamente un pedido de reposición (si no hay uno en trámite).
-      3. Si se proporciona request, emite una alerta con el sistema de mensajes de Django.
+    - PUSH: Repone el stock AUTOMÁTICAMENTE: agrega unidades, registra movimiento
+            de entrada y marca el pedido como SURTIDO. Notifica al usuario.
+    - PULL: Solo genera una alerta/notificación para reposición manual.
     """
     if producto.stock <= producto.stock_minimo:
-        # Verificar si ya existe una notificación no atendida
-        notif_existente = NotificacionStock.objects.filter(
-            producto=producto,
-            atendida=False
-        ).first()
+        es_agotado = (producto.stock == 0)
 
-        es_nuevo = False
-        if not notif_existente:
-            es_nuevo = True
-            es_agotado = (producto.stock == 0)
-            nivel = NotificacionStock.Nivel.AGOTADO if es_agotado else NotificacionStock.Nivel.STOCK_BAJO
-            titulo = f"¡AGOTADO! {producto.nombre}" if es_agotado else f"¡Stock bajo! {producto.nombre}"
-            
-            prov_str = f" al proveedor {producto.proveedor.nombre}" if producto.proveedor else ""
-            mensaje = (
-                f"El producto '{producto.nombre}' cuenta con {producto.stock} unidades "
-                f"(stock mínimo: {producto.stock_minimo}). Se requiere pedir más suministro{prov_str}."
-            )
-
-            notif = NotificacionStock.objects.create(
-                producto=producto,
-                titulo=titulo,
-                mensaje=mensaje,
-                nivel=nivel,
-                leida=False,
-                atendida=False,
-            )
-        else:
-            notif = notif_existente
-
-        # Si la estrategia es PUSH, se genera pedido automáticamente si no hay uno pendiente o en proceso
+        # ── PUSH: Reposición automática completa ──────────────────────────────
         if producto.estrategia == 'PUSH':
-            pedido_activo = SCMPedido.objects.filter(
+            # Calcular cuánto agregar para llevar el stock a stock_minimo * 2
+            cant_a_reponer = max(
+                (producto.stock_minimo * 2) - producto.stock,
+                producto.stock_minimo,
+                10,
+            )
+            stock_antes = producto.stock
+
+            # 1. Crear el pedido ya marcado como SURTIDO (registra la reposición)
+            folio = SCMPedido.generar_siguiente_folio()
+            pedido = SCMPedido.objects.create(
+                folio=folio,
                 producto=producto,
-                estado__in=[SCMPedido.EstadoPedido.PENDIENTE, SCMPedido.EstadoPedido.EN_PROCESO]
-            ).first()
-
-            if not pedido_activo:
-                cant_sugerida = max((producto.stock_minimo * 2) - producto.stock, producto.stock_minimo * 2, 20)
-                nuevo_pedido = SCMPedido.objects.create(
-                    folio=SCMPedido.generar_siguiente_folio(),
-                    producto=producto,
-                    proveedor=producto.proveedor,
-                    cantidad=cant_sugerida,
-                    tipo=SCMPedido.TipoPedido.REPOSICION,
-                    estado=SCMPedido.EstadoPedido.PENDIENTE,
-                    notas=(
-                        f"Pedido generado automáticamente por sistema SCM (Estrategia PUSH) "
-                        f"al alcanzar umbral mínimo de stock ({producto.stock} <= {producto.stock_minimo})."
-                    )
+                proveedor=producto.proveedor,
+                cantidad=cant_a_reponer,
+                tipo=SCMPedido.TipoPedido.REPOSICION,
+                estado=SCMPedido.EstadoPedido.SURTIDO,
+                notas=(
+                    f"Reposición PUSH automática ejecutada por el sistema SCM. "
+                    f"Stock previo: {stock_antes} uds (mínimo: {producto.stock_minimo}). "
+                    f"Se reabastecieron {cant_a_reponer} unidades."
                 )
-                notif.pedido_generado = nuevo_pedido
-                notif.nivel = NotificacionStock.Nivel.REPOSICION_AUTO
-                notif.mensaje += f" [PUSH] Se generó automáticamente la orden de reposición {nuevo_pedido.folio} con {cant_sugerida} unidades."
-                notif.save()
-
-        if request and es_nuevo:
-            messages.warning(
-                request,
-                f"⚠️ ALERTA DE STOCK: '{producto.nombre}' ha alcanzado nivel crítico ({producto.stock} disponibles vs {producto.stock_minimo} mínimo). ¡Pida más a su proveedor!"
             )
 
-        return notif
+            # 2. Incrementar el stock del producto directamente en BD
+            #    (usamos update() para no volver a disparar la señal post_save)
+            nuevo_stock = stock_antes + cant_a_reponer
+            Producto.objects.filter(pk=producto.pk).update(stock=nuevo_stock)
+            producto.stock = nuevo_stock  # sincronizar instancia en memoria
+
+            # 3. Registrar el movimiento de entrada en el historial
+            MovimientoInventario.objects.create(
+                producto=producto,
+                tipo=MovimientoInventario.TipoMovimiento.ENTRADA,
+                cantidad=cant_a_reponer,
+                motivo='Reposición',
+                notas=(
+                    f"Reposición automática PUSH – Folio {folio}. "
+                    f"Stock: {stock_antes} → {nuevo_stock} uds."
+                ),
+            )
+
+            # 4. Crear / actualizar la notificación
+            notif, _ = NotificacionStock.objects.get_or_create(
+                producto=producto,
+                atendida=False,
+                defaults={
+                    'titulo': f"⚡ Reposición PUSH: {producto.nombre}",
+                    'mensaje': '',
+                    'nivel': NotificacionStock.Nivel.REPOSICION_AUTO,
+                    'leida': False,
+                }
+            )
+            notif.pedido_generado = pedido
+            notif.nivel = NotificacionStock.Nivel.REPOSICION_AUTO
+            notif.titulo = f"⚡ Reposición PUSH completada: {producto.nombre}"
+            notif.mensaje = (
+                f"Stock bajo detectado ({stock_antes} uds, mínimo: {producto.stock_minimo}). "
+                f"PUSH automático ejecutó reposición {folio}: "
+                f"se agregaron {cant_a_reponer} unidades. "
+                f"Stock actual: {nuevo_stock} uds."
+            )
+            notif.leida = False
+            notif.atendida = True  # La reposición ya fue ejecutada
+            notif.save()
+
+            if request:
+                messages.success(
+                    request,
+                    f"⚡ PUSH AUTOMÁTICO: '{producto.nombre}' tenía {stock_antes} uds. "
+                    f"Se reabastecieron {cant_a_reponer} uds (folio {folio}). "
+                    f"Stock actual: {nuevo_stock} uds."
+                )
+            return notif
+
+        # ── PULL: Solo alerta, reposición manual ──────────────────────────────
+        elif producto.estrategia == 'PULL':
+            prov_str = (
+                f" Contactar a {producto.proveedor.nombre}."
+                if producto.proveedor else ""
+            )
+            notif, creada = NotificacionStock.objects.get_or_create(
+                producto=producto,
+                atendida=False,
+                defaults={
+                    'titulo': f"⚠️ Stock bajo (PULL): {producto.nombre}",
+                    'mensaje': '',
+                    'nivel': NotificacionStock.Nivel.AGOTADO if es_agotado else NotificacionStock.Nivel.STOCK_BAJO,
+                    'leida': False,
+                }
+            )
+            notif.nivel = NotificacionStock.Nivel.AGOTADO if es_agotado else NotificacionStock.Nivel.STOCK_BAJO
+            notif.titulo = f"⚠️ Stock {'agotado' if es_agotado else 'bajo'} (PULL): {producto.nombre}"
+            notif.mensaje = (
+                f"El producto '{producto.nombre}' tiene {producto.stock} uds "
+                f"(mínimo: {producto.stock_minimo}). Requiere reposición manual.{prov_str}"
+            )
+            notif.save()
+
+            if request and creada:
+                messages.warning(
+                    request,
+                    f"⚠️ STOCK BAJO (PULL): '{producto.nombre}' tiene {producto.stock} uds "
+                    f"(mínimo: {producto.stock_minimo}). Requiere pedido manual."
+                )
+            return notif
+
+        return None
 
     else:
-        # El stock se normalizó: marcar notificaciones anteriores como atendidas
-        NotificacionStock.objects.filter(producto=producto, atendida=False).update(atendida=True, leida=True)
+        # El stock está OK: marcar notificaciones anteriores PULL como atendidas
+        # (las PUSH ya se marcan atendidas al ejecutar la reposición)
+        NotificacionStock.objects.filter(
+            producto=producto, atendida=False
+        ).update(atendida=True, leida=True)
         return None
 
 
 def registrar_movimiento(producto, tipo, cantidad, motivo, usuario=None, fecha=None, notas='', request=None):
     """
     Registra una Entrada o Salida de inventario y ajusta el stock actual del producto.
-    Posteriormente verifica el stock para disparar alertas o pedidos automáticos PUSH.
+    Valida que no se pueda dar salida a más unidades de las disponibles.
     """
     cantidad = int(cantidad)
-    if tipo == MovimientoInventario.TipoMovimiento.ENTRADA:
+    if cantidad <= 0:
+        raise ValueError("La cantidad debe ser mayor a 0.")
+
+    if tipo == MovimientoInventario.TipoMovimiento.SALIDA:
+        if cantidad > producto.stock:
+            raise ValueError(
+                f"No es posible pedir/dar salida a más de lo que hay. "
+                f"Stock disponible de '{producto.nombre}': {producto.stock} unidades (solicitadas: {cantidad})."
+            )
+        producto.stock -= cantidad
+    elif tipo == MovimientoInventario.TipoMovimiento.ENTRADA:
         producto.stock += cantidad
-    elif tipo == MovimientoInventario.TipoMovimiento.SALIDA:
-        producto.stock = max(0, producto.stock - cantidad)
 
     producto.save()
 
@@ -109,7 +167,7 @@ def registrar_movimiento(producto, tipo, cantidad, motivo, usuario=None, fecha=N
 
     movimiento = MovimientoInventario.objects.create(**movimiento_kwargs)
 
-    # Disparar validación de stock
+    # Verificar stock tras el movimiento (PUSH repone si bajó del mínimo)
     verificar_stock(producto, request=request)
 
     return movimiento
@@ -126,14 +184,14 @@ def surtir_pedido(pedido, usuario=None):
     pedido.estado = SCMPedido.EstadoPedido.SURTIDO
     pedido.save()
 
-    # Registrar movimiento de entrada automático
+    # Registrar movimiento de entrada
     registrar_movimiento(
         producto=pedido.producto,
         tipo=MovimientoInventario.TipoMovimiento.ENTRADA,
         cantidad=pedido.cantidad,
         motivo='Reposición',
         usuario=usuario,
-        notas=f'Entrada automática al surtir pedido {pedido.folio}'
+        notas=f'Entrada al surtir pedido {pedido.folio}'
     )
 
     # Marcar notificación asociada como atendida
@@ -147,7 +205,7 @@ def obtener_resumen_scm():
     productos = Producto.objects.all()
     total_productos = productos.count()
     total_proveedores = Proveedor.objects.count()
-    
+
     pedidos_en_proceso = SCMPedido.objects.filter(
         estado__in=[SCMPedido.EstadoPedido.PENDIENTE, SCMPedido.EstadoPedido.EN_PROCESO]
     ).count()

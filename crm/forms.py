@@ -1,15 +1,23 @@
+import os
+
 from django import forms
 from django.contrib.auth.models import User
 from .models import Cliente, Interaccion, sincronizar_clientes_registrados
 
 
 class ClienteForm(forms.ModelForm):
+    foto = forms.ImageField(required=False, widget=forms.FileInput(attrs={
+        'accept': 'image/jpeg,image/png,image/webp',
+        'class': 'w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-coral/20 focus:border-brand-coral'
+    }))
+
     class Meta:
         model = Cliente
         fields = [
             'nombre',
             'correo',
             'telefono',
+            'foto',
             'etapa_crm',
             'estado',
         ]
@@ -27,6 +35,10 @@ class ClienteForm(forms.ModelForm):
                 'class': 'w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-coral/20 focus:border-brand-coral',
                 'placeholder': '449-123-4567',
             }),
+            'foto': forms.FileInput(attrs={
+                'accept': 'image/jpeg,image/png,image/webp',
+                'class': 'w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-coral/20 focus:border-brand-coral',
+            }),
             'etapa_crm': forms.Select(attrs={
                 'class': 'w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-coral/20 focus:border-brand-coral',
             }),
@@ -34,6 +46,17 @@ class ClienteForm(forms.ModelForm):
                 'class': 'w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-coral/20 focus:border-brand-coral',
             }),
         }
+
+    def clean_foto(self):
+        foto = self.cleaned_data.get('foto')
+        if foto is None:
+            return foto
+        if foto.size > 2 * 1024 * 1024:
+            raise forms.ValidationError('La imagen debe pesar menos de 2 MB.')
+        extension = os.path.splitext(foto.name)[1].lower()
+        if extension not in {'.jpg', '.jpeg', '.png', '.webp'}:
+            raise forms.ValidationError('Solo se permiten archivos JPG, PNG o WEBP.')
+        return foto
 
 
 class InteraccionForm(forms.ModelForm):

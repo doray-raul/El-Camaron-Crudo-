@@ -1,3 +1,5 @@
+import os
+
 from django import forms
 from django.contrib.auth.models import User
 from core.models import Producto
@@ -24,6 +26,27 @@ TEXTAREA_CLASSES = (
 
 
 class ProductoForm(forms.ModelForm):
+    stock = forms.IntegerField(
+        initial=0,
+        min_value=0,
+        widget=forms.NumberInput(attrs={'class': INPUT_CLASSES, 'min': 0, 'placeholder': '0'})
+    )
+    stock_minimo = forms.IntegerField(
+        initial=10,
+        min_value=0,
+        widget=forms.NumberInput(attrs={'class': INPUT_CLASSES, 'min': 0, 'placeholder': '10'})
+    )
+    disponible = forms.BooleanField(
+        required=False,
+        initial=True,
+        widget=forms.CheckboxInput(attrs={'class': 'h-4 w-4 text-emerald-600 rounded border-slate-300 focus:ring-emerald-500'})
+    )
+    imagen = forms.CharField(
+        required=False,
+        initial='img/Logo.jpeg',
+        widget=forms.TextInput(attrs={'class': INPUT_CLASSES, 'placeholder': 'img/Logo.jpeg'})
+    )
+
     class Meta:
         model = Producto
         fields = [
@@ -42,16 +65,29 @@ class ProductoForm(forms.ModelForm):
         widgets = {
             'nombre': forms.TextInput(attrs={'class': INPUT_CLASSES, 'placeholder': 'Nombre del producto'}),
             'descripcion': forms.Textarea(attrs={'class': TEXTAREA_CLASSES, 'rows': 3, 'placeholder': 'Descripción...'}),
-            'categoria': forms.TextInput(attrs={'class': INPUT_CLASSES, 'placeholder': 'Ej. Mariscos, Cerámica, Bebidas...'}),
+            'categoria': forms.TextInput(attrs={'class': INPUT_CLASSES, 'placeholder': 'Ej. Botanas, Tostadas, Insumos...'}),
             'proveedor': forms.Select(attrs={'class': SELECT_CLASSES}),
-            'stock': forms.NumberInput(attrs={'class': INPUT_CLASSES, 'min': 0, 'placeholder': '0'}),
-            'stock_minimo': forms.NumberInput(attrs={'class': INPUT_CLASSES, 'min': 0, 'placeholder': '0'}),
             'estrategia': forms.Select(attrs={'class': SELECT_CLASSES}),
             'costo_unitario': forms.NumberInput(attrs={'class': INPUT_CLASSES, 'step': '0.01', 'placeholder': '0.00'}),
             'precio': forms.NumberInput(attrs={'class': INPUT_CLASSES, 'step': '0.01', 'placeholder': '0.00'}),
-            'imagen': forms.TextInput(attrs={'class': INPUT_CLASSES, 'placeholder': 'img/Logo.jpeg'}),
-            'disponible': forms.CheckboxInput(attrs={'class': 'h-4 w-4 text-teal-600 rounded border-slate-300 focus:ring-teal-500'}),
         }
+
+    def clean(self):
+        cleaned_data = super().clean()
+        if 'disponible' not in self.data:
+            cleaned_data['disponible'] = True
+        return cleaned_data
+
+    def clean_imagen(self):
+        imagen = self.cleaned_data.get('imagen')
+        if imagen is None:
+            return imagen
+        if imagen.size > 2 * 1024 * 1024:
+            raise forms.ValidationError('La imagen del producto debe pesar menos de 2 MB.')
+        extension = os.path.splitext(imagen.name)[1].lower()
+        if extension not in {'.jpg', '.jpeg', '.png', '.webp'}:
+            raise forms.ValidationError('Solo se permiten imágenes JPG, PNG o WEBP.')
+        return imagen
 
 
 class ProveedorForm(forms.ModelForm):
@@ -82,6 +118,21 @@ class MovimientoForm(forms.ModelForm):
             'notas': forms.Textarea(attrs={'class': TEXTAREA_CLASSES, 'rows': 2, 'placeholder': 'Observaciones opcionales...'}),
         }
 
+    def clean(self):
+        cleaned_data = super().clean()
+        producto = cleaned_data.get('producto')
+        tipo = cleaned_data.get('tipo')
+        cantidad = cleaned_data.get('cantidad')
+
+        if producto and tipo == MovimientoInventario.TipoMovimiento.SALIDA and cantidad is not None:
+            if cantidad > producto.stock:
+                self.add_error(
+                    'cantidad',
+                    f"No es posible pedir/dar salida a más de lo que hay. "
+                    f"Stock disponible de '{producto.nombre}': {producto.stock} unidades (solicitaste {cantidad})."
+                )
+        return cleaned_data
+
 
 class SCMPedidoForm(forms.ModelForm):
     class Meta:
@@ -95,6 +146,21 @@ class SCMPedidoForm(forms.ModelForm):
             'fecha': forms.DateInput(attrs={'class': INPUT_CLASSES, 'type': 'date'}),
             'notas': forms.Textarea(attrs={'class': TEXTAREA_CLASSES, 'rows': 3, 'placeholder': 'Notas...'}),
         }
+
+    def clean(self):
+        cleaned_data = super().clean()
+        producto = cleaned_data.get('producto')
+        tipo = cleaned_data.get('tipo')
+        cantidad = cleaned_data.get('cantidad')
+
+        if producto and tipo == SCMPedido.TipoPedido.VENTA and cantidad is not None:
+            if cantidad > producto.stock:
+                self.add_error(
+                    'cantidad',
+                    f"No es posible solicitar una venta mayor al inventario existente. "
+                    f"Stock disponible actual de '{producto.nombre}': {producto.stock} unidades."
+                )
+        return cleaned_data
 
 
 class EstrategiaForm(forms.Form):

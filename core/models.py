@@ -12,7 +12,12 @@ class Producto(models.Model):
     nombre = models.CharField(max_length=120)
     descripcion = models.TextField()
     precio = models.DecimalField(max_digits=10, decimal_places=2, validators=[MinValueValidator(0)])
-    imagen = models.CharField(max_length=255, default='img/Logo.jpeg', help_text='Ruta dentro de core/static, por ejemplo img/Producto1.jpeg')
+    imagen = models.CharField(
+        max_length=255,
+        default='img/Logo.jpeg',
+        blank=True,
+        help_text='Ruta dentro de core/static, por ejemplo img/Producto1.jpeg'
+    )
     categoria = models.CharField(max_length=100, default='General')
     proveedor = models.ForeignKey(
         'scm.Proveedor',
@@ -42,6 +47,23 @@ class Producto(models.Model):
 
     def __str__(self):
         return self.nombre
+
+    @property
+    def imagen_url(self):
+        if self.imagen:
+            img_str = str(self.imagen).strip()
+            if img_str.startswith('http') or img_str.startswith('/static/'):
+                return img_str
+            return f'/static/{img_str}'
+        return '/static/img/Logo.jpeg'
+
+    @property
+    def estrategia_logistica(self):
+        return self.estrategia
+
+    @estrategia_logistica.setter
+    def estrategia_logistica(self, value):
+        self.estrategia = value
 
     @property
     def stock_bajo(self):

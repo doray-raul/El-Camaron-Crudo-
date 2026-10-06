@@ -22,7 +22,11 @@
                 Acceso centralizado al módulo de cadena de suministros, inventarios, proveedores y flujos logísticos.
             </p>
         </div>
-        <div class="flex items-center gap-3">
+        <div class="flex items-center gap-2.5 flex-wrap">
+            <a href="{% url 'scm:verificar_push' %}"
+               class="inline-flex items-center gap-2 bg-amber-500 hover:bg-amber-400 text-slate-900 text-xs font-extrabold px-4 py-2.5 rounded-xl transition shadow-md">
+                <i class="bi bi-lightning-charge-fill text-amber-900"></i> Ejecutar PUSH Ahora
+            </a>
             <a href="{% url 'scm:madurez' %}"
                class="inline-flex items-center gap-2 bg-teal-800/80 hover:bg-teal-700 text-white text-xs font-semibold px-4 py-2.5 rounded-xl border border-teal-600 transition shadow-sm">
                 <i class="bi bi-shield-check text-emerald-400"></i> Nivel de Madurez

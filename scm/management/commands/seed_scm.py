@@ -68,11 +68,11 @@ class Command(BaseCommand):
             prov_objs[prov.nombre] = prov
         self.stdout.write(self.style.SUCCESS(f"{len(prov_objs)} proveedores registrados."))
 
-        # 3. Productos (Pantalla 2 y 10 de la imagen)
+        # 3. Productos (Pantalla 2 y 10 de la imagen adaptada al puesto de botanas)
         productos_data = [
             {
-                'nombre': 'Vasija de barro',
-                'descripcion': 'Vasija artesanal de barro bruñido hecha a mano.',
+                'nombre': 'Tostitos Preparados',
+                'descripcion': 'Bolsa de Tostitos preparados con cueritos, jitomate, cacahuates, limón y salsas.',
                 'categoria': 'Cerámica',
                 'proveedor': prov_objs['Barro y Tradición'],
                 'stock': 25,
@@ -83,8 +83,8 @@ class Command(BaseCommand):
                 'imagen': 'img/Logo.jpeg',
             },
             {
-                'nombre': 'Textil bordado',
-                'descripcion': 'Textil tradicional con bordado a mano de alta calidad.',
+                'nombre': 'Cueritos en Vinagre',
+                'descripcion': 'Cueritos de cerdo curtidos en vinagre de manzana y especias.',
                 'categoria': 'Textil',
                 'proveedor': prov_objs['Textiles Oaxaqueños'],
                 'stock': 12,
@@ -95,8 +95,8 @@ class Command(BaseCommand):
                 'imagen': 'img/Producto1.jpeg',
             },
             {
-                'nombre': 'Alebrije',
-                'descripcion': 'Figura de madera tallada y pintada a mano con tintes naturales.',
+                'nombre': 'Chicharrón Preparado',
+                'descripcion': 'Lámina de chicharrón de harina con col, jitomate, cueritos, crema y salsa.',
                 'categoria': 'Decoración',
                 'proveedor': prov_objs['Alebrijes García'],
                 'stock': 8,
@@ -107,8 +107,8 @@ class Command(BaseCommand):
                 'imagen': 'img/Producto2.jpeg',
             },
             {
-                'nombre': 'Collar artesanal',
-                'descripcion': 'Collar de cuentas y piedras semi-preciosas engarzadas.',
+                'nombre': 'Aguacate',
+                'descripcion': 'Aguacate fresco en rebanadas para botanas y tostadas.',
                 'categoria': 'Joyería',
                 'proveedor': prov_objs['Artesanías del Sur'],
                 'stock': 30,
@@ -119,8 +119,8 @@ class Command(BaseCommand):
                 'imagen': 'img/Logo.jpeg',
             },
             {
-                'nombre': 'Figura de barro',
-                'descripcion': 'Escultura pequeña en barro negro pulido tradicional.',
+                'nombre': 'Tostadas de Oreja',
+                'descripcion': 'Tostadas crujientes preparadas con oreja de cerdo en escabeche y verdura.',
                 'categoria': 'Cerámica',
                 'proveedor': prov_objs['Barro y Tradición'],
                 'stock': 6,          # ¡NIVEL CRÍTICO: 6 <= 10!
@@ -131,8 +131,8 @@ class Command(BaseCommand):
                 'imagen': 'img/Producto1.jpeg',
             },
             {
-                'nombre': 'Ceviche de Camarón',
-                'descripcion': 'Fresco y picante, con nuestro toque especial de la casa.',
+                'nombre': 'Tostadas de Pata',
+                'descripcion': 'Tostadas preparadas con pata de res curtida, frijoles, lechuga y salsa casera.',
                 'categoria': 'Mariscos',
                 'proveedor': prov_objs['Mariscos y Congelados del Pacífico'],
                 'stock': 4,          # ¡NIVEL CRÍTICO: 4 <= 10!
@@ -143,8 +143,8 @@ class Command(BaseCommand):
                 'imagen': 'img/Logo.jpeg',
             },
             {
-                'nombre': 'Camarones al Ajillo',
-                'descripcion': 'Salteados con ajo y mantequilla, una delicia tradicional.',
+                'nombre': 'Tostadas de Trompa',
+                'descripcion': 'Tostadas preparadas con trompa de cerdo en vinagre y salsa especial.',
                 'categoria': 'Platillos',
                 'proveedor': prov_objs['Mariscos y Congelados del Pacífico'],
                 'stock': 18,
@@ -155,8 +155,8 @@ class Command(BaseCommand):
                 'imagen': 'img/Producto1.jpeg',
             },
             {
-                'nombre': 'Producto Fresco',
-                'descripcion': 'Selección de mariscos frescos del día para cocina.',
+                'nombre': 'Jitomate',
+                'descripcion': 'Jitomate saladette fresco picado para la preparación de tostadas y botanas.',
                 'categoria': 'Insumos',
                 'proveedor': prov_objs['Mariscos y Congelados del Pacífico'],
                 'stock': 20,
@@ -182,7 +182,7 @@ class Command(BaseCommand):
         hoy = timezone.now().date()
         movimientos_data = [
             {
-                'producto': prod_objs['Vasija de barro'],
+                'producto': prod_objs['Tostitos Preparados'],
                 'tipo': MovimientoInventario.TipoMovimiento.ENTRADA,
                 'cantidad': 50,
                 'motivo': 'Compra',
@@ -190,7 +190,7 @@ class Command(BaseCommand):
                 'usuario': admin_user,
             },
             {
-                'producto': prod_objs['Textil bordado'],
+                'producto': prod_objs['Cueritos en Vinagre'],
                 'tipo': MovimientoInventario.TipoMovimiento.SALIDA,
                 'cantidad': 5,
                 'motivo': 'Pedido',
@@ -198,7 +198,7 @@ class Command(BaseCommand):
                 'usuario': admin_user,
             },
             {
-                'producto': prod_objs['Alebrije'],
+                'producto': prod_objs['Chicharrón Preparado'],
                 'tipo': MovimientoInventario.TipoMovimiento.ENTRADA,
                 'cantidad': 20,
                 'motivo': 'Ajuste',
@@ -206,7 +206,7 @@ class Command(BaseCommand):
                 'usuario': admin_user,
             },
             {
-                'producto': prod_objs['Collar artesanal'],
+                'producto': prod_objs['Aguacate'],
                 'tipo': MovimientoInventario.TipoMovimiento.SALIDA,
                 'cantidad': 10,
                 'motivo': 'Venta',
@@ -214,7 +214,7 @@ class Command(BaseCommand):
                 'usuario': admin_user,
             },
             {
-                'producto': prod_objs['Figura de barro'],
+                'producto': prod_objs['Tostadas de Oreja'],
                 'tipo': MovimientoInventario.TipoMovimiento.ENTRADA,
                 'cantidad': 30,
                 'motivo': 'Compra',
@@ -222,7 +222,7 @@ class Command(BaseCommand):
                 'usuario': admin_user,
             },
             {
-                'producto': prod_objs['Ceviche de Camarón'],
+                'producto': prod_objs['Tostadas de Pata'],
                 'tipo': MovimientoInventario.TipoMovimiento.SALIDA,
                 'cantidad': 25,
                 'motivo': 'Venta',
@@ -230,7 +230,7 @@ class Command(BaseCommand):
                 'usuario': admin_user,
             },
             {
-                'producto': prod_objs['Camarones al Ajillo'],
+                'producto': prod_objs['Tostadas de Trompa'],
                 'tipo': MovimientoInventario.TipoMovimiento.SALIDA,
                 'cantidad': 15,
                 'motivo': 'Venta',
@@ -249,8 +249,8 @@ class Command(BaseCommand):
             {
                 'folio': 'PC-001',
                 'fecha': hoy - datetime.timedelta(days=9),
-                'producto': prod_objs['Vasija de barro'],
-                'proveedor': prod_objs['Vasija de barro'].proveedor,
+                'producto': prod_objs['Tostitos Preparados'],
+                'proveedor': prod_objs['Tostitos Preparados'].proveedor,
                 'cantidad': 50,
                 'tipo': SCMPedido.TipoPedido.REPOSICION,
                 'estado': SCMPedido.EstadoPedido.PENDIENTE,
@@ -259,18 +259,18 @@ class Command(BaseCommand):
             {
                 'folio': 'PC-002',
                 'fecha': hoy - datetime.timedelta(days=7),
-                'producto': prod_objs['Textil bordado'],
-                'proveedor': prod_objs['Textil bordado'].proveedor,
+                'producto': prod_objs['Cueritos en Vinagre'],
+                'proveedor': prod_objs['Cueritos en Vinagre'].proveedor,
                 'cantidad': 30,
                 'tipo': SCMPedido.TipoPedido.REPOSICION,
                 'estado': SCMPedido.EstadoPedido.EN_PROCESO,
-                'notas': 'En preparación por taller artesanal.',
+                'notas': 'En preparación por proveedor.',
             },
             {
                 'folio': 'PC-003',
                 'fecha': hoy - datetime.timedelta(days=5),
-                'producto': prod_objs['Alebrije'],
-                'proveedor': prod_objs['Alebrije'].proveedor,
+                'producto': prod_objs['Chicharrón Preparado'],
+                'proveedor': prod_objs['Chicharrón Preparado'].proveedor,
                 'cantidad': 20,
                 'tipo': SCMPedido.TipoPedido.VENTA,
                 'estado': SCMPedido.EstadoPedido.SURTIDO,
@@ -279,12 +279,12 @@ class Command(BaseCommand):
             {
                 'folio': 'PC-004',
                 'fecha': hoy - datetime.timedelta(days=3),
-                'producto': prod_objs['Figura de barro'],
-                'proveedor': prod_objs['Figura de barro'].proveedor,
+                'producto': prod_objs['Tostadas de Oreja'],
+                'proveedor': prod_objs['Tostadas de Oreja'].proveedor,
                 'cantidad': 40,
                 'tipo': SCMPedido.TipoPedido.REPOSICION,
                 'estado': SCMPedido.EstadoPedido.CANCELADO,
-                'notas': 'Cancelado por retraso de alfarero.',
+                'notas': 'Cancelado por retraso de entrega.',
             },
         ]
 
