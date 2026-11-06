@@ -1,0 +1,234 @@
+{% extends "erp/base.html" %}
+{% load static %}
+
+{% block title %}Panel por Rol – ERP{% endblock %}
+{% block breadcrumb %}Panel por Rol (Menú Dinámico){% endblock %}
+
+{% block content %}
+<!-- Header -->
+<div class="mb-6">
+    <h2 class="text-2xl font-bold text-slate-800 flex items-center gap-2">
+        <i class="bi bi-shield-lock-fill text-blue-500"></i>
+        Panel por Rol (Menú Dinámico)
+    </h2>
+    <p class="text-sm text-slate-500 mt-0.5">
+        El sistema presenta opciones de menú diferenciadas según el rol del usuario.
+        Tu rol actual: <strong class="text-blue-700">{% if request.user.is_staff %}Administrador{% elif request.user.groups.all.0.name %}{{ request.user.groups.all.0.name }}{% else %}Operador{% endif %}</strong>
+    </p>
+</div>
+
+<!-- Role columns (Diseño idéntico a la especificación) -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+
+    <!-- 1. Administrador (Rojo / Coral) -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+        <div class="bg-gradient-to-r from-rose-500 to-rose-600 text-white p-4 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center text-white text-base">
+                    <i class="bi bi-person-fill"></i>
+                </div>
+                <h3 class="font-extrabold text-sm tracking-wide">Administrador</h3>
+            </div>
+            {% if is_admin_role %}
+            <span class="text-[10px] font-bold bg-white text-rose-600 px-2 py-0.5 rounded-full shadow-xs">Activo</span>
+            {% endif %}
+        </div>
+        <div class="p-5 flex-1 bg-rose-50/20">
+            <ul class="space-y-2.5 text-xs">
+                {% for item in admin_menu %}
+                <li class="flex items-center gap-2 text-slate-800 font-semibold">
+                    <i class="bi bi-check-lg text-emerald-600 font-extrabold text-sm flex-shrink-0"></i>
+                    <span>{{ item }}</span>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+
+    <!-- 2. Ventas (Azul) -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+        <div class="bg-gradient-to-r from-blue-500 to-blue-600 text-white p-4 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center text-white text-base">
+                    <i class="bi bi-person-fill"></i>
+                </div>
+                <h3 class="font-extrabold text-sm tracking-wide">Ventas</h3>
+            </div>
+            {% if is_ventas_role %}
+            <span class="text-[10px] font-bold bg-white text-blue-600 px-2 py-0.5 rounded-full shadow-xs">Activo</span>
+            {% endif %}
+        </div>
+        <div class="p-5 flex-1 bg-blue-50/20">
+            <ul class="space-y-2.5 text-xs">
+                {% for item in ventas_menu %}
+                <li class="flex items-center gap-2 text-slate-800 font-semibold">
+                    <i class="bi bi-check-lg text-emerald-600 font-extrabold text-sm flex-shrink-0"></i>
+                    <span>{{ item }}</span>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+
+    <!-- 3. Logística (Verde) -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+        <div class="bg-gradient-to-r from-emerald-600 to-teal-700 text-white p-4 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center text-white text-base">
+                    <i class="bi bi-person-fill"></i>
+                </div>
+                <h3 class="font-extrabold text-sm tracking-wide">Logística</h3>
+            </div>
+            {% if is_logistica_role %}
+            <span class="text-[10px] font-bold bg-white text-emerald-700 px-2 py-0.5 rounded-full shadow-xs">Activo</span>
+            {% endif %}
+        </div>
+        <div class="p-5 flex-1 bg-emerald-50/20">
+            <ul class="space-y-2.5 text-xs">
+                {% for item in logistica_menu %}
+                <li class="flex items-center gap-2 text-slate-800 font-semibold">
+                    <i class="bi bi-check-lg text-emerald-600 font-extrabold text-sm flex-shrink-0"></i>
+                    <span>{{ item }}</span>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+
+</div>
+
+<!-- Role access matrix -->
+<div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 mb-8">
+    <h3 class="text-sm font-bold text-slate-700 mb-5 flex items-center gap-2">
+        <i class="bi bi-grid-3x3-gap-fill text-blue-500"></i>
+        Matriz de Acceso por Módulo
+    </h3>
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+            <thead class="bg-slate-50 border-b border-slate-200">
+                <tr class="text-left text-xs font-semibold text-slate-500 uppercase tracking-wide">
+                    <th class="px-4 py-2.5">Módulo / Función</th>
+                    <th class="px-4 py-2.5 text-center">
+                        <i class="bi bi-person-badge-fill text-blue-500 mr-1"></i>Admin
+                    </th>
+                    <th class="px-4 py-2.5 text-center">
+                        <i class="bi bi-graph-up-arrow text-emerald-500 mr-1"></i>Ventas
+                    </th>
+                    <th class="px-4 py-2.5 text-center">
+                        <i class="bi bi-truck text-amber-500 mr-1"></i>Logística
+                    </th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                {% for row in access_matrix %}
+                <tr class="hover:bg-slate-50 transition">
+                    <td class="px-4 py-2.5 font-medium text-slate-700">{{ row.modulo }}</td>
+                    <td class="px-4 py-2.5 text-center">
+                        {% if row.admin %}<i class="bi bi-check-circle-fill text-emerald-500 text-base"></i>
+                        {% else %}<i class="bi bi-dash-circle text-slate-200 text-base"></i>{% endif %}
+                    </td>
+                    <td class="px-4 py-2.5 text-center">
+                        {% if row.ventas %}<i class="bi bi-check-circle-fill text-emerald-500 text-base"></i>
+                        {% else %}<i class="bi bi-dash-circle text-slate-200 text-base"></i>{% endif %}
+                    </td>
+                    <td class="px-4 py-2.5 text-center">
+                        {% if row.logistica %}<i class="bi bi-check-circle-fill text-emerald-500 text-base"></i>
+                        {% else %}<i class="bi bi-dash-circle text-slate-200 text-base"></i>{% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- ¿Qué tipo de órdenes se gestionan en la Etapa 3? (Referencia del Sistema) -->
+<div class="bg-gradient-to-r from-rose-50 via-amber-50 to-emerald-50 border border-slate-200 rounded-3xl p-6 shadow-sm">
+    <div class="flex items-center gap-3 mb-5">
+        <div class="w-9 h-9 rounded-xl bg-rose-500 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+            ?
+        </div>
+        <div>
+            <h3 class="text-base font-extrabold text-slate-800">¿Qué tipo de órdenes se gestionan en la Etapa 3?</h3>
+            <p class="text-xs text-slate-500">Claridad operativa sobre la integración entre los módulos ERP y SCM</p>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <!-- Órdenes de Clientes (ERP) -->
+        <div class="bg-white rounded-2xl border-2 border-emerald-400 p-5 shadow-sm relative overflow-hidden flex flex-col justify-between">
+            <div class="absolute top-0 right-0 w-2 h-full bg-emerald-500"></div>
+            <div>
+                <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center text-lg font-bold">
+                            <i class="bi bi-cart-check-fill"></i>
+                        </div>
+                        <h4 class="font-bold text-slate-800 text-sm">Órdenes de CLIENTES (ERP)</h4>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-600 text-white shadow-xs">
+                        ✓ Sí se desarrollan en Etapa 3
+                    </span>
+                </div>
+                <ul class="text-xs text-slate-600 space-y-1.5 mb-3">
+                    <li class="flex items-start gap-1.5">
+                        <span class="text-emerald-500 font-bold">•</span>
+                        <span>Son pedidos que realizan los <strong>clientes</strong> a la empresa.</span>
+                    </li>
+                    <li class="flex items-start gap-1.5">
+                        <span class="text-emerald-500 font-bold">•</span>
+                        <span>Se crean seleccionando un cliente (del <strong>CRM</strong>) y productos (del catálogo/inventario del <strong>SCM</strong>).</span>
+                    </li>
+                    <li class="flex items-start gap-1.5">
+                        <span class="text-emerald-500 font-bold">•</span>
+                        <span>Al confirmar la orden: <strong>se reduce el stock</strong>, se registra un <strong>movimiento de inventario</strong> de salida en SCM, y se guarda el historial completo.</span>
+                    </li>
+                </ul>
+            </div>
+            <div class="pt-3 border-t border-slate-100 flex items-center justify-between">
+                <span class="text-[11px] text-slate-400">Módulo activo: ERP</span>
+                <a href="{% url 'erp:nueva_orden_paso1' %}" class="text-xs font-bold text-emerald-600 hover:text-emerald-700 flex items-center gap-1">
+                    Crear orden ahora <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+        </div>
+
+        <!-- Órdenes a Proveedores (SCM) -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm relative overflow-hidden flex flex-col justify-between">
+            <div>
+                <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center text-lg font-bold">
+                            <i class="bi bi-truck"></i>
+                        </div>
+                        <h4 class="font-bold text-slate-800 text-sm">Órdenes a PROVEEDORES (SCM)</h4>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-teal-700 text-white shadow-xs">
+                        ✓ No se repiten, se integran
+                    </span>
+                </div>
+                <ul class="text-xs text-slate-600 space-y-1.5 mb-3">
+                    <li class="flex items-start gap-1.5">
+                        <span class="text-amber-500 font-bold">•</span>
+                        <span>Son pedidos que la empresa hace a sus <strong>proveedores</strong> para reponer inventario.</span>
+                    </li>
+                    <li class="flex items-start gap-1.5">
+                        <span class="text-amber-500 font-bold">•</span>
+                        <span>Ya se implementaron en la <strong>Etapa 2 (SCM)</strong>.</span>
+                    </li>
+                    <li class="flex items-start gap-1.5">
+                        <span class="text-amber-500 font-bold">•</span>
+                        <span>Se mantienen como parte del sistema y sus datos de compras se integran en los reportes generales del <strong>ERP</strong>.</span>
+                    </li>
+                </ul>
+            </div>
+            <div class="pt-3 border-t border-slate-100 flex items-center justify-between">
+                <span class="text-[11px] text-slate-400">Módulo integrado: SCM</span>
+                <a href="{% url 'scm:pedidos' %}" class="text-xs font-bold text-teal-700 hover:text-teal-800 flex items-center gap-1">
+                    Ver pedidos SCM <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

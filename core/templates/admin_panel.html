@@ -17,15 +17,12 @@
             transform: translateY(-5px);
             box-shadow: 0 8px 20px rgba(0,0,0,0.1);
         }
-        .stat-icon {
-            font-size: 2.5rem;
-            color: var(--primary);
-        }
-        .stat-card-scm {
-            border-left: 4px solid #0f766e;
-        }
-        .stat-card-scm .stat-icon {
-            color: #0f766e;
+        .stat-icon { font-size: 2.5rem; color: var(--primary); }
+        .stat-card-scm { border-left: 4px solid #0f766e; }
+        .stat-card-scm .stat-icon { color: #0f766e; }
+        .role-badge {
+            font-size: 0.72rem;
+            letter-spacing: .04em;
         }
     </style>
 </head>
@@ -36,17 +33,21 @@
         <div class="container-fluid">
             <a class="navbar-brand d-flex items-center gap-2" href="{% url 'home' %}">
                 <img src="{% static 'img/Logo.jpeg' %}" alt="El Camarón Crudo" height="40" width="40" class="rounded-circle">
-                Panel Admin
+                Panel
+                {% if panel_is_ventas %}Ventas{% elif panel_is_logistica %}Logística{% else %}Admin{% endif %}
             </a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
                 <span class="navbar-toggler-icon"></span>
             </button>
             <div class="collapse navbar-collapse" id="navbarNav">
                 <ul class="navbar-nav ms-auto align-items-center">
-                    <li class="nav-item"><a class="nav-link text-white" href="{% url 'dashboard' %}"><i class="bi bi-person-lines-fill"></i> CRM</a></li>
+                    {% if panel_is_ventas or panel_is_super %}
+                    <li class="nav-item"><a class="nav-link text-white" href="{% url 'erp:clientes' %}"><i class="bi bi-people-fill"></i> Clientes</a></li>
+                    {% endif %}
+                    {% if panel_is_logistica or panel_is_super %}
                     <li class="nav-item">
                         <a class="nav-link text-white position-relative" href="{% url 'scm:inicio' %}">
-                            <i class="bi bi-boxes"></i> SCM Suministros
+                            <i class="bi bi-boxes"></i> SCM
                             {% if stock_bajo_count > 0 %}
                             <span class="position-absolute top-1 start-100 translate-middle badge rounded-pill bg-warning text-dark">
                                 {{ stock_bajo_count }}
@@ -54,82 +55,118 @@
                             {% endif %}
                         </a>
                     </li>
+                    {% endif %}
+                    <li class="nav-item"><a class="nav-link text-white fw-bold" href="{% url 'erp:dashboard' %}"><i class="bi bi-diagram-3-fill"></i> ERP</a></li>
                     <li class="nav-item"><a class="nav-link" href="{% url 'home' %}">Ir al sitio</a></li>
-                    <li class="nav-item"><a class="nav-link" href="{% url 'carrito' %}"><i class="bi bi-cart3"></i> Carrito <span class="badge rounded-pill text-bg-light" data-cart-count>0</span></a></li>
                     <li class="nav-item"><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="nav-link btn btn-link text-white" type="submit">Cerrar sesión</button></form></li>
                 </ul>
             </div>
         </div>
     </nav>
 
-    <!-- ========== CONTENIDO DEL PANEL ========== -->
+    <!-- ========== CONTENIDO ========== -->
     <div class="container-fluid py-4">
         <div class="row">
+
             <!-- Sidebar -->
             <div class="col-lg-2 d-none d-lg-block bg-light p-3 rounded">
-                <h5 class="fw-bold text-danger">Menú</h5>
+                <h5 class="fw-bold text-danger">
+                    Menú
+                    <span class="badge role-badge ms-1
+                        {% if panel_is_ventas %}bg-primary
+                        {% elif panel_is_logistica %}bg-success
+                        {% else %}bg-danger{% endif %}">
+                        {% if panel_is_ventas %}Ventas{% elif panel_is_logistica %}Logística{% else %}Admin{% endif %}
+                    </span>
+                </h5>
                 <ul class="nav flex-column">
                     <li class="nav-item"><a class="nav-link active" href="{% url 'admin_panel' %}"><i class="bi bi-speedometer2"></i> Dashboard</a></li>
-                    <li class="nav-item"><a class="nav-link" href="{% url 'dashboard' %}"><i class="bi bi-person-lines-fill"></i> CRM de clientes</a></li>
-                    <!-- SCM en el Menú Principal -->
+
+                    {% if panel_is_super %}
+                    <li class="nav-item"><a class="nav-link" href="{% url 'dashboard' %}"><i class="bi bi-person-lines-fill"></i> CRM</a></li>
+                    {% endif %}
+
+                    {% if panel_is_logistica or panel_is_super %}
                     <li class="nav-item">
                         <a class="nav-link text-success fw-bold" href="{% url 'scm:inicio' %}">
-                            <i class="bi bi-boxes"></i> SCM Cadena de Suministro
-                            {% if stock_bajo_count > 0 %}
-                            <span class="badge bg-danger ms-1">{{ stock_bajo_count }}</span>
-                            {% endif %}
+                            <i class="bi bi-boxes"></i> SCM
+                            {% if stock_bajo_count > 0 %}<span class="badge bg-danger ms-1">{{ stock_bajo_count }}</span>{% endif %}
                         </a>
                     </li>
-                    <li class="nav-item"><a class="nav-link" href="{% url 'scm:productos' %}"><i class="bi bi-box"></i> Gestión Productos</a></li>
-                    <li class="nav-item"><a class="nav-link" href="{% url 'usuarios' %}"><i class="bi bi-people"></i> Usuarios CRM</a></li>
+                    {% endif %}
+
+                    <li class="nav-item"><a class="nav-link text-primary fw-bold" href="{% url 'erp:dashboard' %}"><i class="bi bi-diagram-3-fill"></i> ERP</a></li>
+
+                    {% if panel_is_ventas %}
+                    <li class="nav-item"><a class="nav-link" href="{% url 'erp:mi_actividad' %}"><i class="bi bi-activity"></i> Mi Actividad</a></li>
+                    {% endif %}
+
                     <li class="nav-item"><a class="nav-link" href="#pedidos-seccion"><i class="bi bi-cart"></i> Pedidos de Clientes</a></li>
-                    <li class="nav-item"><a class="nav-link" href="{% url 'scm:proveedores' %}"><i class="bi bi-truck"></i> Proveedores</a></li>
-                    <li class="nav-item"><a class="nav-link" href="{% url 'scm:reportes' %}"><i class="bi bi-graph-up"></i> Reportes SCM</a></li>
                 </ul>
             </div>
 
-            <!-- Tarjetas de estadísticas -->
+            <!-- Contenido principal -->
             <div class="col-lg-10">
                 <div class="d-flex justify-content-between align-items-center mb-4">
-                    <h2 class="mb-0">Dashboard General</h2>
+                    <div>
+                        <h2 class="mb-0">
+                            {% if panel_is_ventas %}Panel Ventas
+                            {% elif panel_is_logistica %}Panel Logística
+                            {% else %}Dashboard General{% endif %}
+                        </h2>
+                        <small class="text-muted">
+                            {% if panel_is_ventas %}Vista de Ejecutivo de Ventas
+                            {% elif panel_is_logistica %}Vista de Logística y Suministros
+                            {% else %}Vista de Administrador{% endif %}
+                        </small>
+                    </div>
                     <div class="d-flex gap-2">
+                        {% if panel_is_super %}
                         <a href="{% url 'scm:producto_crear' %}" class="btn btn-danger btn-sm fw-bold">
                             <i class="bi bi-plus-circle me-1"></i> Dar de Alta Producto
                         </a>
                         <a href="{% url 'scm:inicio' %}" class="btn btn-outline-success btn-sm fw-bold">
-                            <i class="bi bi-boxes"></i> Abrir SCM Suministros
+                            <i class="bi bi-boxes"></i> Abrir SCM
+                        </a>
+                        {% endif %}
+                        <a href="{% url 'erp:dashboard' %}" class="btn btn-outline-primary btn-sm fw-bold">
+                            <i class="bi bi-diagram-3-fill"></i> Módulo ERP
                         </a>
                     </div>
                 </div>
 
-                <!-- ALERTA DE STOCK BAJO SI APLICA -->
-                {% if stock_bajo_count > 0 %}
+                <!-- ALERTA STOCK BAJO (solo logística y super) -->
+                {% if stock_bajo_count > 0 and not panel_is_ventas %}
                 <div class="alert alert-warning alert-dismissible fade show d-flex align-items-center justify-content-between" role="alert">
                     <div class="d-flex align-items-center gap-2">
                         <i class="bi bi-exclamation-triangle-fill fs-4 text-warning"></i>
                         <div>
-                            <strong>Alerta de Suministro:</strong> Hay {{ stock_bajo_count }} producto{{ stock_bajo_count|pluralize }} con stock bajo o agotado. Se requiere solicitar más pedidos a proveedores.
+                            <strong>Alerta de Suministro:</strong> Hay {{ stock_bajo_count }} producto{{ stock_bajo_count|pluralize }} con stock bajo o agotado.
                         </div>
                     </div>
                     <div>
                         <a href="{% url 'scm:inventario' %}" class="btn btn-warning btn-sm fw-bold">Ver existencias</a>
-                        <a href="{% url 'scm:pedidos' %}" class="btn btn-dark btn-sm fw-bold ms-2">Pedir suministro</a>
+                        {% if panel_is_super %}<a href="{% url 'scm:pedidos' %}" class="btn btn-dark btn-sm fw-bold ms-2">Pedir suministro</a>{% endif %}
                     </div>
                 </div>
                 {% endif %}
 
+                <!-- TARJETAS ESTADÍSTICAS -->
                 <div class="row g-4">
+                    {% if panel_is_ventas or panel_is_super %}
                     <div class="col-md-3">
                         <div class="card stat-card p-3">
                             <div class="d-flex justify-content-between align-items-center">
                                 <div>
-                                    <h6>Usuarios</h6>
+                                    <h6>Clientes Activos</h6>
                                     <h3 class="fw-bold">{{ total_usuarios }}</h3>
                                 </div>
                                 <i class="bi bi-people stat-icon"></i>
                             </div>
                         </div>
                     </div>
+                    {% endif %}
+
                     <div class="col-md-3">
                         <div class="card stat-card p-3">
                             <div class="d-flex justify-content-between align-items-center">
@@ -141,6 +178,7 @@
                             </div>
                         </div>
                     </div>
+
                     <div class="col-md-3">
                         <div class="card stat-card p-3">
                             <div class="d-flex justify-content-between align-items-center">
@@ -152,6 +190,8 @@
                             </div>
                         </div>
                     </div>
+
+                    {% if panel_is_ventas or panel_is_super %}
                     <div class="col-md-3">
                         <div class="card stat-card stat-card-scm p-3">
                             <div class="d-flex justify-content-between align-items-center">
@@ -163,9 +203,25 @@
                             </div>
                         </div>
                     </div>
+                    {% endif %}
+
+                    {% if panel_is_logistica or panel_is_super %}
+                    <div class="col-md-3">
+                        <div class="card stat-card stat-card-scm p-3">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6>Proveedores</h6>
+                                    <h3 class="fw-bold">{{ total_proveedores }}</h3>
+                                </div>
+                                <i class="bi bi-truck stat-icon"></i>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
                 </div>
 
-                <!-- SECCIÓN DESTACADA SCM -->
+                <!-- SECCIÓN SCM (solo logística y super) -->
+                {% if panel_is_logistica or panel_is_super %}
                 <div class="card mt-4 border-success shadow-sm">
                     <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
                         <h5 class="mb-0"><i class="bi bi-boxes"></i> Módulo SCM – Cadena de Suministros</h5>
@@ -173,22 +229,49 @@
                     </div>
                     <div class="card-body">
                         <p class="card-text text-muted mb-3">
-                            Gestiona el ciclo integral de suministros: catálogo de productos, existencias en tiempo real, catálogo de proveedores, trazabilidad de movimientos de entrada/salida, estrategias Push/Pull y analítica de reposición.
+                            Gestiona el ciclo integral de suministros: catálogo de productos, existencias en tiempo real, trazabilidad de movimientos y estrategias Push/Pull.
                         </p>
                         <div class="d-flex flex-wrap gap-2">
-                            <a href="{% url 'scm:inicio' %}" class="btn btn-success btn-sm"><i class="bi bi-grid-fill"></i> Panel Menú SCM</a>
-                            <a href="{% url 'scm:inventario' %}" class="btn btn-outline-success btn-sm"><i class="bi bi-archive-fill"></i> Inventario ({% if stock_bajo_count > 0 %}<strong class="text-danger">{{ stock_bajo_count }} alertas</strong>{% else %}OK{% endif %})</a>
-                            <a href="{% url 'scm:productos' %}" class="btn btn-outline-success btn-sm"><i class="bi bi-tag-fill"></i> Productos</a>
+                            {% if panel_is_super %}<a href="{% url 'scm:inicio' %}" class="btn btn-success btn-sm"><i class="bi bi-grid-fill"></i> Panel SCM</a>{% endif %}
+                            <a href="{% url 'scm:inventario' %}" class="btn btn-outline-success btn-sm">
+                                <i class="bi bi-archive-fill"></i> Inventario{% if stock_bajo_count > 0 %} (<strong class="text-danger">{{ stock_bajo_count }} alertas</strong>){% endif %}
+                            </a>
+                            <a href="{% url 'erp:productos' %}" class="btn btn-outline-success btn-sm"><i class="bi bi-tag-fill"></i> Productos</a>
+                            {% if panel_is_super %}
                             <a href="{% url 'scm:proveedores' %}" class="btn btn-outline-success btn-sm"><i class="bi bi-truck"></i> Proveedores ({{ total_proveedores }})</a>
                             <a href="{% url 'scm:movimientos' %}" class="btn btn-outline-success btn-sm"><i class="bi bi-arrow-left-right"></i> Movimientos</a>
                             <a href="{% url 'scm:pedidos' %}" class="btn btn-outline-success btn-sm"><i class="bi bi-receipt"></i> Pedidos de reposición</a>
                             <a href="{% url 'scm:logistica' %}" class="btn btn-outline-success btn-sm"><i class="bi bi-shuffle"></i> Push vs Pull</a>
                             <a href="{% url 'scm:reportes' %}" class="btn btn-outline-success btn-sm"><i class="bi bi-bar-chart-fill"></i> Reportes SCM</a>
+                            {% endif %}
                         </div>
                     </div>
                 </div>
+                {% endif %}
 
-                <!-- Tabla de últimos pedidos -->
+                <!-- SECCIÓN CRM / CLIENTES (solo ventas y super) -->
+                {% if panel_is_ventas or panel_is_super %}
+                <div class="card mt-4 border-primary shadow-sm">
+                    <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0"><i class="bi bi-people-fill"></i> Clientes y Ventas (CRM)</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-flex flex-wrap gap-2">
+                            <a href="{% url 'erp:clientes' %}" class="btn btn-primary btn-sm"><i class="bi bi-people-fill"></i> Clientes ERP</a>
+                            <a href="{% url 'erp:ordenes' %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-receipt"></i> Órdenes de Clientes</a>
+                            {% if panel_is_ventas %}
+                            <a href="{% url 'erp:mi_actividad' %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-activity"></i> Mi Actividad</a>
+                            {% endif %}
+                            {% if panel_is_super %}
+                            <a href="{% url 'dashboard' %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-diagram-3"></i> CRM General</a>
+                            <a href="{% url 'usuarios' %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-people"></i> Gestión Usuarios</a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- TABLA DE ÚLTIMOS PEDIDOS -->
                 <div id="pedidos-seccion" class="card mt-4 shadow-sm border-0">
                     <div class="card-header bg-danger text-white d-flex justify-content-between align-items-center">
                         <h5 class="mb-0"><i class="bi bi-cart-fill me-2"></i> Últimos pedidos de clientes</h5>
@@ -202,11 +285,10 @@
                                         <th>#</th>
                                         <th>Fecha / Hora</th>
                                         <th>Cliente</th>
-                                        <th>Contacto</th>
                                         <th>Productos</th>
                                         <th>Total</th>
                                         <th>Estado</th>
-                                        <th>Acción</th>
+                                        {% if panel_is_super %}<th>Acción</th>{% endif %}
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -218,10 +300,6 @@
                                             <strong>{{ pedido.nombre_cliente }}</strong>
                                             {% if pedido.direccion %}<br><small class="text-muted"><i class="bi bi-geo-alt"></i> {{ pedido.direccion|truncatechars:30 }}</small>{% endif %}
                                         </td>
-                                        <td class="small">
-                                            <div><i class="bi bi-envelope"></i> {{ pedido.correo }}</div>
-                                            {% if pedido.telefono %}<div><i class="bi bi-telephone"></i> {{ pedido.telefono }}</div>{% endif %}
-                                        </td>
                                         <td>
                                             {% for detalle in pedido.detalles.all %}
                                                 <span class="badge bg-light text-dark border">{{ detalle.cantidad }}x {{ detalle.nombre_producto }}</span>
@@ -231,40 +309,37 @@
                                         </td>
                                         <td class="fw-bold text-danger">${{ pedido.total|floatformat:2 }}</td>
                                         <td>
-                                            {% if pedido.estado == 'PAGADO' %}
-                                                <span class="badge bg-success">Pagado</span>
-                                            {% elif pedido.estado == 'EN_PREPARACION' %}
-                                                <span class="badge bg-info text-dark">En Preparación</span>
-                                            {% elif pedido.estado == 'ENTREGADO' %}
-                                                <span class="badge bg-primary">Entregado</span>
-                                            {% elif pedido.estado == 'CANCELADO' %}
-                                                <span class="badge bg-secondary">Cancelado</span>
-                                            {% else %}
-                                                <span class="badge bg-warning text-dark">{{ pedido.get_estado_display }}</span>
-                                            {% endif %}
+                                            {% if pedido.estado == 'PAGADO' %}<span class="badge bg-success">Pagado</span>
+                                            {% elif pedido.estado == 'EN_PREPARACION' %}<span class="badge bg-info text-dark">En Preparación</span>
+                                            {% elif pedido.estado == 'ENTREGADO' %}<span class="badge bg-primary">Entregado</span>
+                                            {% elif pedido.estado == 'CANCELADO' %}<span class="badge bg-secondary">Cancelado</span>
+                                            {% else %}<span class="badge bg-warning text-dark">{{ pedido.get_estado_display }}</span>{% endif %}
                                         </td>
+                                        {% if panel_is_super %}
                                         <td>
                                             <form method="post" action="{% url 'pedido_cambiar_estado' pedido.id %}" class="d-flex gap-1 align-items-center">
                                                 {% csrf_token %}
-                                                <select name="estado" class="form-select form-select-sm" style="min-width: 120px;" onchange="this.form.submit()">
+                                                <select name="estado" class="form-select form-select-sm" style="min-width:120px;" onchange="this.form.submit()">
                                                     {% for valor, etiqueta in estados_pedido %}
                                                     <option value="{{ valor }}" {% if pedido.estado == valor %}selected{% endif %}>{{ etiqueta }}</option>
                                                     {% endfor %}
                                                 </select>
                                             </form>
                                         </td>
+                                        {% endif %}
                                     </tr>
                                     {% empty %}
-                                    <tr><td colspan="8" class="text-center py-4 text-muted"><i class="bi bi-inbox fs-2 d-block mb-2"></i>No hay pedidos registrados en el sistema.</td></tr>
+                                    <tr><td colspan="7" class="text-center py-4 text-muted"><i class="bi bi-inbox fs-2 d-block mb-2"></i>No hay pedidos registrados.</td></tr>
                                     {% endfor %}
                                 </tbody>
                             </table>
                         </div>
                     </div>
                 </div>
-            </div>
-        </div>
-    </div>
+
+            </div><!-- /col-lg-10 -->
+        </div><!-- /row -->
+    </div><!-- /container -->
 
     <!-- ========== FOOTER ========== -->
     <footer class="bg-dark text-white py-4 mt-5">

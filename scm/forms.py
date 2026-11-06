@@ -79,14 +79,9 @@ class ProductoForm(forms.ModelForm):
         return cleaned_data
 
     def clean_imagen(self):
-        imagen = self.cleaned_data.get('imagen')
-        if imagen is None:
-            return imagen
-        if imagen.size > 2 * 1024 * 1024:
-            raise forms.ValidationError('La imagen del producto debe pesar menos de 2 MB.')
-        extension = os.path.splitext(imagen.name)[1].lower()
-        if extension not in {'.jpg', '.jpeg', '.png', '.webp'}:
-            raise forms.ValidationError('Solo se permiten imágenes JPG, PNG o WEBP.')
+        # El campo imagen es CharField (ruta de texto), no FileField.
+        # Solo retornamos el valor tal cual; si está vacío usamos el default.
+        imagen = self.cleaned_data.get('imagen') or 'img/Logo.jpeg'
         return imagen
 
 

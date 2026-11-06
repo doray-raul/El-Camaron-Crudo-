@@ -34,9 +34,17 @@ def ubicacion_view(request):
 
 @user_passes_test(lambda user: user.is_staff, login_url='login')
 def admin_panel_view(request):
-    # Evaluar stock para sincronizar pedidos automáticos PUSH y alertas
-    for prod in Producto.objects.filter(stock__lte=F('stock_minimo')):
-        verificar_stock(prod)
+    # Determinar rol del usuario para limitar la vista del panel
+    user = request.user
+    grupos = list(user.groups.values_list('name', flat=True))
+    is_ventas = 'Ventas' in grupos
+    is_logistica = 'Logistica' in grupos
+    is_super = user.is_superuser or (user.is_staff and not is_ventas and not is_logistica)
+
+    # Solo superadmin/admin evalúan stock masivamente
+    if is_super:
+        for prod in Producto.objects.filter(stock__lte=F('stock_minimo')):
+            verificar_stock(prod)
 
     pedidos = Pedido.objects.prefetch_related('detalles').all()
     stock_bajo_count = Producto.objects.filter(stock__lte=F('stock_minimo')).count()
@@ -50,6 +58,10 @@ def admin_panel_view(request):
         'total_proveedores': Proveedor.objects.count(),
         'pedidos_scm_count': SCMPedido.objects.filter(estado__in=['PENDIENTE', 'EN_PROCESO']).count(),
         'estados_pedido': Pedido.Estado.choices,
+        # Rol flags para el template
+        'panel_is_ventas': is_ventas,
+        'panel_is_logistica': is_logistica,
+        'panel_is_super': is_super,
     }
     return render(request, 'admin_panel.html', context)
 

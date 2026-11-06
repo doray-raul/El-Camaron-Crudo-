@@ -7,7 +7,7 @@ class EsAdminOEmpleado(BasePermission):
             request.user.is_authenticated
             and (
                 request.user.is_staff
-                or request.user.groups.filter(name__in=['admin', 'empleado']).exists()
+                or request.user.groups.filter(name__in=['admin', 'empleado', 'Ventas', 'Logistica']).exists()
             )
         )
 
@@ -31,7 +31,7 @@ class EsAdminOEmpleadoSinEliminar(BasePermission):
         if request.user.is_superuser or request.user.is_staff:
             return True
 
-        if request.user.groups.filter(name='empleado').exists():
+        if request.user.groups.filter(name__in=['empleado', 'Ventas', 'Logistica']).exists():
             return request.method != 'DELETE'
 
         return False

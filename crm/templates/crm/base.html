@@ -84,6 +84,12 @@
                 - SCM Suministros
             </a>
 
+            <!-- Enlace directo al módulo ERP -->
+            <a href="{% url 'erp:dashboard' %}"
+               class="flex items-center gap-3 px-3 py-2.5 rounded-lg bg-blue-950/60 hover:bg-blue-900/80 text-blue-400 font-bold transition border border-blue-800/60 shadow-xs">
+                - ERP Empresarial
+            </a>
+
             {% if user.is_staff %}
             <a href="{% url 'usuarios' %}"
                class="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800/60 text-slate-300 transition">

@@ -85,6 +85,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'erp.context_processors.user_role_context',
             ],
         },
     },
@@ -175,6 +176,7 @@ INSTALLED_APPS = [
     'core',
     'crm',
     'scm',
+    'erp',
 ]
 
 REST_FRAMEWORK = {

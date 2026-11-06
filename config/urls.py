@@ -21,6 +21,7 @@ urlpatterns = [
     path('crm/logout/', crm_views.logout_view, name='crm_logout'),
     path('crm/', include('crm.urls')),
     path('scm/', include('scm.urls')),
+    path('erp/', include('erp.urls')),
     # El panel es una pantalla del front; no requiere la app de administración
     # ni una base de datos.
     path('admin/', views.admin_panel_view),

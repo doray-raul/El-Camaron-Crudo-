@@ -1,0 +1,295 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}ERP – Planificación Empresarial | El Camarón Crudo{% endblock %}</title>
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        erp: {
+                            sidebar:       '#0a1f3d',
+                            sidebarHover:  '#112952',
+                            sidebarActive: '#1a3a6b',
+                            accent:        '#3b82f6',
+                            accentLight:   '#60a5fa',
+                            badge:         '#1d4ed8',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        @keyframes slideInRight {
+            from { transform: translateX(110%); opacity: 0; }
+            to   { transform: translateX(0);    opacity: 1; }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 font-sans text-slate-800 antialiased h-screen flex overflow-hidden">
+
+    <!-- ========== SIDEBAR ========== -->
+    <aside class="w-64 text-slate-300 flex flex-col flex-shrink-0 border-r border-blue-950 z-20 select-none shadow-xl"
+           style="background-color: #0a1f3d;">
+
+        <!-- Logo / Marca -->
+        <div class="p-5 border-b border-blue-900/60" style="background-color: rgba(17,41,82,0.5);">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-500 to-indigo-600 flex items-center justify-center text-white shadow-md text-xl font-bold">
+                    <i class="bi bi-diagram-3-fill"></i>
+                </div>
+                <div>
+                    <span class="text-[10px] uppercase tracking-widest text-blue-400 font-bold block">
+                        Módulo ERP
+                    </span>
+                    <h1 class="text-sm font-extrabold text-white tracking-wide leading-tight">
+                        El Camarón Crudo
+                    </h1>
+                </div>
+            </div>
+        </div>
+
+        <!-- Menú de Navegación Dinámico por Rol -->
+        <nav class="flex-1 p-3 space-y-1 overflow-y-auto text-xs font-medium">
+
+            <!-- Cabecera de Rol Activo -->
+            <div class="px-3 pt-2 pb-1 flex items-center justify-between">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-blue-400 flex items-center gap-1.5">
+                    <i class="bi bi-person-badge"></i> Menú {{ user_role }}
+                </span>
+                <span class="{% if is_admin_role %}bg-rose-500/20 text-rose-300{% elif is_ventas_role %}bg-blue-500/20 text-blue-300{% elif is_logistica_role %}bg-emerald-500/20 text-emerald-300{% else %}bg-slate-500/20 text-slate-300{% endif %} text-[10px] font-bold px-1.5 py-0.5 rounded">
+                    {{ user_role }}
+                </span>
+            </div>
+
+            <!-- 1. Inicio (Visible para todos) -->
+            <a href="{% url 'erp:dashboard' %}"
+               class="flex items-center gap-2.5 px-3 py-2 rounded-lg transition {% if request.resolver_match.url_name == 'dashboard' %}bg-[#1a3a6b] text-white font-semibold shadow-xs{% else %}text-slate-300 hover:bg-[#112952] hover:text-white{% endif %}">
+                <i class="bi bi-grid-fill {% if request.resolver_match.url_name == 'dashboard' %}text-white{% else %}text-blue-400{% endif %}"></i>
+                <span>Inicio</span>
+            </a>
+
+            <!-- 2. Clientes (CRM) - Administrador y Ventas -->
+            {% if is_admin_role or is_ventas_role %}
+            <a href="{% url 'erp:clientes' %}"
+               class="flex items-center gap-2.5 px-3 py-2 rounded-lg transition {% if 'cliente' in request.resolver_match.url_name %}bg-[#1a3a6b] text-white font-semibold shadow-xs{% else %}text-slate-300 hover:bg-[#112952] hover:text-white{% endif %}">
+                <i class="bi bi-people-fill {% if 'cliente' in request.resolver_match.url_name %}text-white{% else %}text-blue-400{% endif %}"></i>
+                <span>Clientes (CRM)</span>
+            </a>
+            {% endif %}
+
+            <!-- 3. Productos (SCM) - Administrador, Ventas y Logística -->
+            <a href="{% url 'erp:productos' %}"
+               class="flex items-center gap-2.5 px-3 py-2 rounded-lg transition {% if request.resolver_match.url_name == 'productos' %}bg-[#1a3a6b] text-white font-semibold shadow-xs{% else %}text-slate-300 hover:bg-[#112952] hover:text-white{% endif %}">
+                <i class="bi bi-tag-fill {% if request.resolver_match.url_name == 'productos' %}text-white{% else %}text-blue-400{% endif %}"></i>
+                <span>Productos (SCM)</span>
+            </a>
+
+            <!-- 4. Inventario (SCM) - Administrador y Logística -->
+            {% if is_admin_role or is_logistica_role %}
+            <a href="{% url 'erp:inventario' %}"
+               class="flex items-center gap-2.5 px-3 py-2 rounded-lg transition {% if 'inventario' in request.resolver_match.url_name %}bg-[#1a3a6b] text-white font-semibold shadow-xs{% else %}text-slate-300 hover:bg-[#112952] hover:text-white{% endif %}">
+                <i class="bi bi-box-seam-fill {% if 'inventario' in request.resolver_match.url_name %}text-white{% else %}text-blue-400{% endif %}"></i>
+                <span>Inventario (SCM)</span>
+            </a>
+            {% endif %}
+
+            <!-- 5. Órdenes (ERP) - Administrador, Ventas y Logística -->
+            <a href="{% url 'erp:ordenes' %}"
+               class="flex items-center justify-between px-3 py-2 rounded-lg transition {% if request.resolver_match.url_name in 'ordenes orden_detalle orden_exito nueva_orden_paso1 nueva_orden_paso2 nueva_orden_paso3' %}bg-[#1a3a6b] text-white font-semibold shadow-xs{% else %}text-slate-300 hover:bg-[#112952] hover:text-white{% endif %}">
+                <div class="flex items-center gap-2.5">
+                    <i class="bi bi-receipt {% if request.resolver_match.url_name in 'ordenes orden_detalle orden_exito' %}text-white{% else %}text-blue-400{% endif %}"></i>
+                    <span>Órdenes (ERP)</span>
+                </div>
+                <i class="bi bi-chevron-right text-[10px] opacity-60"></i>
+            </a>
+
+            <!-- 6. Reportes - Administrador, Ventas y Logística -->
+            <a href="{% url 'erp:reportes' %}"
+               class="flex items-center gap-2.5 px-3 py-2 rounded-lg transition {% if request.resolver_match.url_name == 'reportes' %}bg-[#1a3a6b] text-white font-semibold shadow-xs{% else %}text-slate-300 hover:bg-[#112952] hover:text-white{% endif %}">
+                <i class="bi bi-bar-chart-line-fill {% if request.resolver_match.url_name == 'reportes' %}text-white{% else %}text-blue-400{% endif %}"></i>
+                <span>Reportes</span>
+            </a>
+
+            <!-- 7. Mi actividad - Exclusivo del rol Ventas -->
+            {% if is_ventas_role %}
+            <a href="{% url 'erp:mi_actividad' %}"
+               class="flex items-center gap-2.5 px-3 py-2 rounded-lg transition {% if request.resolver_match.url_name == 'mi_actividad' %}bg-[#1a3a6b] text-white font-semibold shadow-xs{% else %}text-slate-300 hover:bg-[#112952] hover:text-white{% endif %}">
+                <i class="bi bi-activity text-emerald-400"></i>
+                <span>Mi actividad</span>
+            </a>
+            {% endif %}
+
+            <!-- 8. Nivel ERP - Exclusivo Administrador -->
+            {% if is_admin_role %}
+            <a href="{% url 'erp:nivel_erp' %}"
+               class="flex items-center gap-2.5 px-3 py-2 rounded-lg transition {% if request.resolver_match.url_name == 'nivel_erp' %}bg-[#1a3a6b] text-white font-semibold shadow-xs{% else %}text-slate-300 hover:bg-[#112952] hover:text-white{% endif %}">
+                <i class="bi bi-shield-check {% if request.resolver_match.url_name == 'nivel_erp' %}text-white{% else %}text-blue-400{% endif %}"></i>
+                <span>Nivel ERP</span>
+            </a>
+            {% endif %}
+
+            <!-- 9. Usuarios - Exclusivo Administrador -->
+            {% if is_admin_role %}
+            <a href="{% url 'erp:usuarios' %}"
+               class="flex items-center gap-2.5 px-3 py-2 rounded-lg transition {% if request.resolver_match.url_name == 'usuarios' %}bg-[#1a3a6b] text-white font-semibold shadow-xs{% else %}text-slate-300 hover:bg-[#112952] hover:text-white{% endif %}">
+                <i class="bi bi-people {% if request.resolver_match.url_name == 'usuarios' %}text-white{% else %}text-blue-400{% endif %}"></i>
+                <span>Usuarios</span>
+            </a>
+            {% endif %}
+
+            <!-- 10. Configuración / Roles - Exclusivo Super Admin -->
+            {% if request.user.is_superuser %}
+            <a href="{% url 'erp:panel_roles' %}"
+               class="flex items-center gap-2.5 px-3 py-2 rounded-lg transition {% if request.resolver_match.url_name == 'panel_roles' %}bg-[#1a3a6b] text-white font-semibold shadow-xs{% else %}text-slate-300 hover:bg-[#112952] hover:text-white{% endif %}">
+                <i class="bi bi-shield-lock {% if request.resolver_match.url_name == 'panel_roles' %}text-white{% else %}text-slate-400{% endif %}"></i>
+                <span>Configuración / Roles</span>
+            </a>
+            {% endif %}
+
+            <!-- Enlaces Generales -->
+            <div class="pt-3 pb-1 px-3 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                General
+            </div>
+            {% if is_admin_role %}
+            <a href="{% url 'admin_panel' %}"
+               class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-slate-400 hover:bg-[#112952] hover:text-slate-200 transition">
+                <i class="bi bi-speedometer2 text-slate-400"></i>
+                <span>Panel Admin General</span>
+            </a>
+            {% endif %}
+            <a href="{% url 'home' %}"
+               class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-slate-400 hover:bg-[#112952] hover:text-white transition">
+                <i class="bi bi-shop text-slate-400"></i>
+                <span>Ir a la Tienda</span>
+            </a>
+        </nav>
+
+        <!-- Footer Sidebar -->
+        <div class="p-3 border-t border-blue-900/60 text-[11px] text-slate-400 flex items-center justify-between"
+             style="background-color: rgba(17,41,82,0.5);">
+            <span class="flex items-center gap-1.5 text-slate-300 font-medium">
+                <span class="w-2 h-2 rounded-full bg-blue-400 inline-block animate-ping"></span>
+                BD Conectada (MariaDB)
+            </span>
+            <span class="text-xs text-slate-400">Jerez 🇲🇽</span>
+        </div>
+    </aside>
+
+    <!-- ========== CONTENEDOR PRINCIPAL ========== -->
+    <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
+
+        <!-- Top Header -->
+        <header class="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-6 z-10 shadow-sm">
+            <div class="flex items-center gap-3 min-w-0 mr-4">
+                <span class="text-xs font-bold uppercase tracking-wider text-blue-700 bg-blue-50 px-2.5 py-1 rounded-md border border-blue-200 flex-shrink-0">
+                    ERP • Planificación Empresarial
+                </span>
+                <span class="text-slate-400 text-sm flex-shrink-0">/</span>
+                <span class="text-slate-700 text-sm font-semibold truncate">
+                    {% block breadcrumb %}Dashboard{% endblock %}
+                </span>
+            </div>
+
+            <!-- Acciones Top -->
+            <div class="flex items-center gap-2 sm:gap-3 flex-shrink-0">
+                {% if is_admin_role or is_ventas_role %}
+                <!-- Acceso rápido clientes -->
+                <a href="{% url 'erp:clientes' %}"
+                   class="relative flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-lg border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-200 transition text-slate-600"
+                   title="Clientes ERP">
+                    <i class="bi bi-people text-base sm:text-lg"></i>
+                </a>
+                {% endif %}
+
+                {% if is_admin_role or is_logistica_role %}
+                <!-- Acceso rápido inventario -->
+                <a href="{% url 'erp:inventario' %}"
+                   class="relative flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-lg border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-200 transition text-slate-600"
+                   title="Inventario ERP">
+                    <i class="bi bi-box-seam text-base sm:text-lg"></i>
+                </a>
+                {% endif %}
+
+                <!-- Acceso rápido órdenes -->
+                <a href="{% url 'erp:ordenes' %}"
+                   class="relative flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-lg border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-200 transition text-slate-600"
+                   title="Órdenes de Clientes">
+                    <i class="bi bi-receipt text-base sm:text-lg"></i>
+                </a>
+
+                <!-- Perfil Usuario -->
+                <div class="flex items-center gap-3 pl-2 border-l border-slate-200">
+                    <div class="text-right">
+                        <span class="block text-xs font-bold text-slate-800">
+                            {{ request.user.get_full_name|default:request.user.username }}
+                        </span>
+                        <span class="block text-[10px] font-semibold text-blue-600">
+                            {{ user_role }}
+                        </span>
+                    </div>
+                    <div class="w-9 h-9 rounded-full flex items-center justify-center font-bold text-sm shadow text-white"
+                         style="background-color:#1a3a6b;">
+                        <i class="bi bi-person-fill"></i>
+                    </div>
+                    <form method="post" action="{% url 'crm_logout' %}">
+                        {% csrf_token %}
+                        <button type="submit" class="p-2 text-slate-400 hover:text-rose-600 transition" title="Cerrar sesión">
+                            <i class="bi bi-box-arrow-right text-base"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </header>
+
+        <!-- Mensajes Flash -->
+        {% if messages %}
+        <div class="px-8 pt-4 space-y-2">
+            {% for message in messages %}
+            <div class="flex items-center justify-between p-3.5 rounded-xl text-sm font-medium shadow-sm transition
+                {% if message.tags == 'success' %}bg-emerald-50 text-emerald-800 border border-emerald-200
+                {% elif message.tags == 'warning' %}bg-amber-50 text-amber-900 border border-amber-300
+                {% elif message.tags == 'error' %}bg-rose-50 text-rose-800 border border-rose-200
+                {% else %}bg-sky-50 text-sky-800 border border-sky-200{% endif %}">
+                <div class="flex items-center gap-2.5">
+                    {% if message.tags == 'success' %}<i class="bi bi-check-circle-fill text-emerald-600 text-base"></i>
+                    {% elif message.tags == 'warning' %}<i class="bi bi-exclamation-triangle-fill text-amber-600 text-base"></i>
+                    {% elif message.tags == 'error' %}<i class="bi bi-x-circle-fill text-rose-600 text-base"></i>
+                    {% else %}<i class="bi bi-info-circle-fill text-sky-600 text-base"></i>{% endif %}
+                    <span>{{ message }}</span>
+                </div>
+                <button onclick="this.parentElement.remove()" class="text-slate-400 hover:text-slate-600">
+                    <i class="bi bi-x text-lg"></i>
+                </button>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- Contenido -->
+        <main class="flex-1 overflow-y-auto p-6 md:p-8 bg-slate-50/60">
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>

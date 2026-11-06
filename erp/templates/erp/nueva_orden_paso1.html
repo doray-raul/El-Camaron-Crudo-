@@ -1,0 +1,169 @@
+{% extends "erp/base.html" %}
+{% load static %}
+
+{% block title %}Nueva Orden – Paso 1 | ERP{% endblock %}
+{% block breadcrumb %}Nueva Orden · Paso 1: Seleccionar Cliente{% endblock %}
+
+{% block content %}
+<!-- Stepper -->
+<div class="flex items-center justify-center mb-8">
+    <div class="flex items-center gap-0">
+        <!-- Step 1 – active -->
+        <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-full flex items-center justify-center text-white text-sm font-bold shadow"
+                 style="background-color:#3b82f6;">1</div>
+            <span class="text-sm font-bold text-blue-600">Cliente</span>
+        </div>
+        <div class="w-16 h-0.5 mx-2 bg-slate-200"></div>
+        <!-- Step 2 -->
+        <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 text-sm font-bold border-2 border-slate-200 bg-white">2</div>
+            <span class="text-sm text-slate-400">Productos</span>
+        </div>
+        <div class="w-16 h-0.5 mx-2 bg-slate-200"></div>
+        <!-- Step 3 -->
+        <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 text-sm font-bold border-2 border-slate-200 bg-white">3</div>
+            <span class="text-sm text-slate-400">Confirmar</span>
+        </div>
+    </div>
+</div>
+
+<div class="max-w-4xl mx-auto">
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+        <div class="flex items-center justify-between mb-5">
+            <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                <i class="bi bi-person-check-fill text-blue-500"></i>
+                Seleccionar Cliente
+            </h2>
+            <a href="{% url 'nuevo_cliente' %}"
+               class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 transition">
+                <i class="bi bi-person-plus-fill"></i> + Nuevo cliente CRM
+            </a>
+        </div>
+
+        <!-- Search -->
+        <div class="relative mb-5">
+            <i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+            <input type="text" id="buscarCliente" placeholder="Buscar cliente por nombre o correo…"
+                   value="{{ q }}"
+                   class="w-full pl-9 pr-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+        </div>
+
+        <!-- Clients grid -->
+        <form method="post" id="formPaso1">
+            {% csrf_token %}
+            <input type="hidden" name="cliente_id" id="clienteIdInput" value="">
+
+            <div id="clientesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 max-h-[420px] overflow-y-auto pr-1">
+                {% for cliente in clientes %}
+                <div class="cliente-card border-2 border-slate-200 rounded-xl p-4 cursor-pointer hover:border-blue-400 transition select-none"
+                     data-id="{{ cliente.pk }}"
+                     data-nombre="{{ cliente.nombre }}"
+                     onclick="seleccionarCliente({{ cliente.pk }}, this)">
+                    <div class="flex items-start gap-3">
+                        <div class="w-10 h-10 rounded-full flex items-center justify-center text-white font-bold text-sm flex-shrink-0"
+                             style="background-color:#1a3a6b;">
+                            {{ cliente.nombre|slice:":1"|upper }}
+                        </div>
+                        <div class="min-w-0">
+                            <p class="font-semibold text-slate-800 text-sm truncate">{{ cliente.nombre }}</p>
+                            <p class="text-xs text-slate-500 truncate">{{ cliente.correo|default:"Sin correo" }}</p>
+                            <p class="text-xs text-slate-400">{{ cliente.telefono|default:"" }}</p>
+                            {% if cliente.etapa_crm %}
+                            <span class="mt-1 inline-block px-2 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-100">
+                                {{ cliente.etapa_crm }}
+                            </span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="col-span-3 text-center py-12 text-slate-400">
+                    <i class="bi bi-people text-4xl block mb-2"></i>
+                    <p class="text-sm">No se encontraron clientes activos</p>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Selected client indicator -->
+            <div id="clienteSeleccionado" class="hidden mt-4 p-3 rounded-xl border border-blue-200 flex items-center gap-2"
+                 style="background-color:#eff6ff;">
+                <i class="bi bi-check-circle-fill text-blue-500"></i>
+                <span class="text-sm font-semibold text-blue-800">Cliente seleccionado: <span id="clienteNombre" class="font-bold"></span></span>
+            </div>
+
+            <!-- Action buttons -->
+            <div class="flex justify-between mt-6 pt-5 border-t border-slate-100">
+                <a href="{% url 'erp:ordenes' %}"
+                   class="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 border border-slate-200 hover:bg-slate-50 transition">
+                    <i class="bi bi-x-lg"></i> Cancelar
+                </a>
+                <button type="submit" id="btnSiguiente" disabled
+                        class="flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-semibold text-white shadow transition disabled:opacity-40 disabled:cursor-not-allowed"
+                        style="background-color:#3b82f6;">
+                    Siguiente <i class="bi bi-arrow-right"></i>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let clienteSeleccionadoId = null;
+
+function seleccionarCliente(id, el) {
+    // Remove selection from all
+    document.querySelectorAll('.cliente-card').forEach(c => {
+        c.classList.remove('border-blue-500', 'bg-blue-50');
+        c.classList.add('border-slate-200');
+    });
+    // Apply selection
+    el.classList.remove('border-slate-200');
+    el.classList.add('border-blue-500', 'bg-blue-50');
+
+    clienteSeleccionadoId = id;
+    document.getElementById('clienteIdInput').value = id;
+    document.getElementById('clienteNombre').textContent = el.dataset.nombre;
+    document.getElementById('clienteSeleccionado').classList.remove('hidden');
+    document.getElementById('btnSiguiente').disabled = false;
+}
+
+// Live search via AJAX
+document.getElementById('buscarCliente').addEventListener('input', async function() {
+    const q = this.value.trim();
+    const grid = document.getElementById('clientesGrid');
+    try {
+        const resp = await fetch(`{% url 'erp:api_clientes' %}?q=${encodeURIComponent(q)}`);
+        const data = await resp.json();
+        grid.innerHTML = '';
+        if (data.clientes.length === 0) {
+            grid.innerHTML = `<div class="col-span-3 text-center py-12 text-slate-400">
+                <i class="bi bi-people text-4xl block mb-2"></i>
+                <p class="text-sm">No se encontraron clientes</p></div>`;
+            return;
+        }
+        data.clientes.forEach(c => {
+            const inicial = (c.nombre || '?')[0].toUpperCase();
+            grid.innerHTML += `
+            <div class="cliente-card border-2 border-slate-200 rounded-xl p-4 cursor-pointer hover:border-blue-400 transition select-none"
+                 data-id="${c.id}" data-nombre="${c.nombre}"
+                 onclick="seleccionarCliente(${c.id}, this)">
+                <div class="flex items-start gap-3">
+                    <div class="w-10 h-10 rounded-full flex items-center justify-center text-white font-bold text-sm flex-shrink-0"
+                         style="background-color:#1a3a6b;">${inicial}</div>
+                    <div class="min-w-0">
+                        <p class="font-semibold text-slate-800 text-sm truncate">${c.nombre}</p>
+                        <p class="text-xs text-slate-500 truncate">${c.correo || 'Sin correo'}</p>
+                        <p class="text-xs text-slate-400">${c.telefono || ''}</p>
+                        ${c.etapa ? `<span class="mt-1 inline-block px-2 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-100">${c.etapa}</span>` : ''}
+                    </div>
+                </div>
+            </div>`;
+        });
+    } catch(e) { console.error(e); }
+});
+</script>
+{% endblock %}

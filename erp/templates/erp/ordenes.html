@@ -1,0 +1,161 @@
+{% extends "erp/base.html" %}
+{% load static %}
+
+{% block title %}Órdenes de Clientes – ERP{% endblock %}
+{% block breadcrumb %}Órdenes de Clientes{% endblock %}
+
+{% block content %}
+<!-- Header -->
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+    <div>
+        <h2 class="text-2xl font-bold text-slate-800 flex items-center gap-2">
+            <i class="bi bi-receipt text-blue-500"></i>
+            Órdenes de Clientes
+        </h2>
+        <p class="text-sm text-slate-500 mt-0.5">Gestión de ventas integrada con CRM y SCM</p>
+    </div>
+    <a href="{% url 'erp:nueva_orden_paso1' %}"
+       class="flex items-center gap-2 px-4 py-2.5 rounded-xl text-white text-sm font-semibold shadow hover:opacity-90 transition flex-shrink-0"
+       style="background-color:#3b82f6;">
+        <i class="bi bi-plus-lg"></i> Nueva Orden
+    </a>
+</div>
+
+<!-- Filters -->
+<div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 mb-6">
+    <form method="get" class="flex flex-col sm:flex-row gap-3">
+        <!-- Search -->
+        <div class="relative flex-1">
+            <i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+            <input type="text" name="q" value="{{ q }}"
+                   placeholder="Buscar por folio o cliente…"
+                   class="w-full pl-9 pr-4 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:border-transparent"
+                   style="focus:ring-color:#3b82f6;">
+        </div>
+        <!-- Status filter -->
+        <select name="estado"
+                class="px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2">
+            <option value="">Todos los estados</option>
+            {% for val, label in estados %}
+            <option value="{{ val }}" {% if estado_filtro == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit"
+                class="px-4 py-2 text-sm font-semibold text-white rounded-lg hover:opacity-90 transition"
+                style="background-color:#3b82f6;">
+            <i class="bi bi-funnel-fill mr-1"></i> Filtrar
+        </button>
+        {% if q or estado_filtro %}
+        <a href="{% url 'erp:ordenes' %}"
+           class="px-4 py-2 text-sm font-semibold text-slate-600 rounded-lg border border-slate-200 hover:bg-slate-50 transition">
+            <i class="bi bi-x-lg mr-1"></i> Limpiar
+        </a>
+        {% endif %}
+    </form>
+</div>
+
+<!-- Status pills summary -->
+<div class="flex flex-wrap gap-2 mb-4">
+    <a href="{% url 'erp:ordenes' %}"
+       class="px-3 py-1 rounded-full text-xs font-semibold border transition {% if not estado_filtro %}bg-blue-500 text-white border-blue-500{% else %}bg-white text-slate-600 border-slate-200 hover:border-blue-300{% endif %}">
+        Todas
+    </a>
+    {% for val, label in estados %}
+    <a href="?estado={{ val }}{% if q %}&q={{ q }}{% endif %}"
+       class="px-3 py-1 rounded-full text-xs font-semibold border transition
+              {% if estado_filtro == val %}
+                  {% if val == 'COMPLETADA' %}bg-emerald-500 text-white border-emerald-500
+                  {% elif val == 'PROCESANDO' %}bg-blue-500 text-white border-blue-500
+                  {% elif val == 'CANCELADA' %}bg-rose-500 text-white border-rose-500
+                  {% else %}bg-amber-500 text-white border-amber-500{% endif %}
+              {% else %}bg-white text-slate-600 border-slate-200 hover:border-blue-300{% endif %}">
+        {{ label }}
+    </a>
+    {% endfor %}
+</div>
+
+<!-- Table -->
+<div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+    {% if ordenes %}
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+            <thead class="border-b border-slate-200" style="background-color:#f8fafc;">
+                <tr class="text-left text-xs font-semibold text-slate-500 uppercase tracking-wide">
+                    <th class="px-5 py-3.5">Folio</th>
+                    <th class="px-5 py-3.5">Fecha</th>
+                    <th class="px-5 py-3.5">Cliente</th>
+                    <th class="px-5 py-3.5 text-right">Total</th>
+                    <th class="px-5 py-3.5 text-center">Estado</th>
+                    <th class="px-5 py-3.5 text-center">Acciones</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                {% for orden in ordenes %}
+                <tr class="hover:bg-slate-50/70 transition">
+                    <td class="px-5 py-3.5">
+                        <span class="font-mono font-bold text-blue-700">{{ orden.folio }}</span>
+                    </td>
+                    <td class="px-5 py-3.5 text-slate-600">{{ orden.fecha }}</td>
+                    <td class="px-5 py-3.5">
+                        <div class="flex items-center gap-2">
+                            <div class="w-7 h-7 rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0"
+                                 style="background-color:#1a3a6b;">
+                                {{ orden.cliente.nombre|slice:":1"|upper }}
+                            </div>
+                            <span class="font-medium text-slate-800">{{ orden.cliente.nombre }}</span>
+                        </div>
+                    </td>
+                    <td class="px-5 py-3.5 text-right font-semibold text-slate-800">
+                        ${{ orden.total|floatformat:2 }}
+                    </td>
+                    <td class="px-5 py-3.5 text-center">
+                        {% if orden.estado == 'COMPLETADA' %}
+                        <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700">
+                            <i class="bi bi-check-circle-fill mr-0.5"></i> Completada
+                        </span>
+                        {% elif orden.estado == 'PROCESANDO' %}
+                        <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-100 text-blue-700">
+                            <i class="bi bi-hourglass-split mr-0.5"></i> Procesando
+                        </span>
+                        {% elif orden.estado == 'CANCELADA' %}
+                        <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700">
+                            <i class="bi bi-x-circle-fill mr-0.5"></i> Cancelada
+                        </span>
+                        {% else %}
+                        <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-700">
+                            <i class="bi bi-clock mr-0.5"></i> Pendiente
+                        </span>
+                        {% endif %}
+                    </td>
+                    <td class="px-5 py-3.5 text-center">
+                        <a href="{% url 'erp:orden_detalle' orden.pk %}"
+                           class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 transition border border-blue-100"
+                           title="Ver detalle">
+                            <i class="bi bi-eye"></i> Ver
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <!-- Empty state -->
+    <div class="text-center py-20">
+        <div class="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4 text-3xl text-slate-400"
+             style="background-color:#f1f5f9;">
+            <i class="bi bi-receipt"></i>
+        </div>
+        <h3 class="text-lg font-bold text-slate-700 mb-1">Sin órdenes encontradas</h3>
+        <p class="text-slate-400 text-sm mb-6">
+            {% if q or estado_filtro %}Prueba con otros criterios de búsqueda{% else %}Crea tu primera orden de cliente{% endif %}
+        </p>
+        <a href="{% url 'erp:nueva_orden_paso1' %}"
+           class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-white text-sm font-semibold shadow hover:opacity-90 transition"
+           style="background-color:#3b82f6;">
+            <i class="bi bi-plus-lg"></i> Nueva Orden
+        </a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

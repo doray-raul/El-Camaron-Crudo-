@@ -1,0 +1,463 @@
+{% extends "erp/base.html" %}
+{% load static %}
+
+{% block title %}Clientes – ERP | El Camarón Crudo{% endblock %}
+{% block breadcrumb %}Clientes{% endblock %}
+
+{% block content %}
+<!-- Header del Módulo -->
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+    <div>
+        <h2 class="text-2xl font-bold text-slate-800 flex items-center gap-2.5">
+            <span class="w-10 h-10 rounded-xl bg-blue-600/10 text-blue-600 flex items-center justify-center text-xl">
+                <i class="bi bi-people-fill"></i>
+            </span>
+            Clientes ERP
+        </h2>
+        <p class="text-xs text-slate-500 mt-1">
+            Gestión completa de cartera de clientes, estados de fidelización y generación de órdenes integradas sin salir del ERP.
+        </p>
+    </div>
+    <div class="flex items-center gap-2.5 flex-shrink-0">
+        <button onclick="abrirModalNuevoCliente()"
+                class="flex items-center gap-2 px-4 py-2.5 rounded-xl text-white text-xs font-bold shadow hover:bg-blue-700 transition"
+                style="background-color:#3b82f6;">
+            <i class="bi bi-person-plus-fill text-sm"></i>
+            <span>Nuevo Cliente</span>
+        </button>
+        <a href="{% url 'erp:nueva_orden_paso1' %}"
+           class="flex items-center gap-2 px-4 py-2.5 rounded-xl text-slate-700 bg-white border border-slate-200 text-xs font-bold shadow-sm hover:bg-slate-50 transition">
+            <i class="bi bi-receipt text-blue-600 text-sm"></i>
+            <span>Nueva Orden ERP</span>
+        </a>
+    </div>
+</div>
+
+<!-- ── Tarjetas de Métricas (KPIs) ── -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-xl">
+            <i class="bi bi-people"></i>
+        </div>
+        <div>
+            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Clientes</p>
+            <p class="text-xl font-extrabold text-slate-800 leading-tight">{{ total_clientes }}</p>
+            <p class="text-[11px] text-slate-500">Registrados en el sistema</p>
+        </div>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl">
+            <i class="bi bi-person-check-fill"></i>
+        </div>
+        <div>
+            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Clientes Activos</p>
+            <p class="text-xl font-extrabold text-slate-800 leading-tight">{{ clientes_activos }}</p>
+            <p class="text-[11px] text-emerald-600 font-medium">Habilitados para comprar</p>
+        </div>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl">
+            <i class="bi bi-star-fill"></i>
+        </div>
+        <div>
+            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Clientes Frecuentes</p>
+            <p class="text-xl font-extrabold text-slate-800 leading-tight">{{ clientes_frecuentes }}</p>
+            <p class="text-[11px] text-amber-600 font-medium">Mayor recurrencia</p>
+        </div>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center text-xl">
+            <i class="bi bi-bag-check-fill"></i>
+        </div>
+        <div>
+            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Con Órdenes ERP</p>
+            <p class="text-xl font-extrabold text-slate-800 leading-tight">{{ clientes_con_ordenes }}</p>
+            <p class="text-[11px] text-purple-600 font-medium">Con compras registradas</p>
+        </div>
+    </div>
+</div>
+
+<!-- ── Barra de Búsqueda y Filtros ── -->
+<div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 mb-6">
+    <form method="get" class="flex flex-col md:flex-row gap-3">
+        <!-- Input búsqueda -->
+        <div class="relative flex-1">
+            <i class="bi bi-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+            <input type="text"
+                   name="q"
+                   value="{{ q }}"
+                   placeholder="Buscar cliente por nombre, correo electrónico o teléfono..."
+                   class="w-full pl-9 pr-4 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-slate-50/50">
+        </div>
+
+        <!-- Filtro Etapa -->
+        <select name="etapa"
+                class="px-3 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+            <option value="">Todas las etapas</option>
+            {% for val, label in etapas %}
+            <option value="{{ val }}" {% if etapa_filtro == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+
+        <!-- Filtro Estado -->
+        <select name="estado"
+                class="px-3 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+            <option value="">Todos los estados</option>
+            {% for val, label in estados %}
+            <option value="{{ val }}" {% if estado_filtro == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+
+        <button type="submit"
+                class="px-4 py-2 text-xs font-bold text-white rounded-xl hover:bg-blue-700 transition flex items-center justify-center gap-1.5 shadow-sm"
+                style="background-color:#3b82f6;">
+            <i class="bi bi-funnel-fill"></i> Filtrar
+        </button>
+
+        {% if q or etapa_filtro or estado_filtro %}
+        <a href="{% url 'erp:clientes' %}"
+           class="px-4 py-2 text-xs font-semibold text-slate-600 rounded-xl border border-slate-200 hover:bg-slate-100 transition flex items-center justify-center gap-1">
+            <i class="bi bi-x-lg"></i> Limpiar
+        </a>
+        {% endif %}
+    </form>
+</div>
+
+<!-- ── Tabla de Clientes ── -->
+<div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+    <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+            <i class="bi bi-card-list text-blue-600"></i>
+            Listado de Clientes
+            <span class="text-xs text-slate-400 font-normal">({{ clientes|length }} registros)</span>
+        </h3>
+    </div>
+
+    {% if clientes %}
+    <div class="overflow-x-auto">
+        <table class="w-full text-xs text-left">
+            <thead class="border-b border-slate-200 bg-slate-50/80 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                <tr>
+                    <th class="px-5 py-3.5">Cliente</th>
+                    <th class="px-5 py-3.5">Contacto</th>
+                    <th class="px-5 py-3.5 text-center">Etapa CRM</th>
+                    <th class="px-5 py-3.5 text-center">Estado</th>
+                    <th class="px-5 py-3.5 text-center">Órdenes ERP</th>
+                    <th class="px-5 py-3.5 text-right">Total Facturado</th>
+                    <th class="px-5 py-3.5 text-center">Acciones ERP</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                {% for c in clientes %}
+                <tr class="hover:bg-slate-50/80 transition">
+                    <!-- Cliente & Avatar -->
+                    <td class="px-5 py-3.5">
+                        <div class="flex items-center gap-3">
+                            <div class="w-9 h-9 rounded-full bg-slate-100 border border-slate-200 overflow-hidden flex-shrink-0 flex items-center justify-center shadow-xs">
+                                <img src="{{ c.foto_url }}" alt="{{ c.nombre }}" class="w-full h-full object-cover" onerror="this.onerror=null; this.src='/static/img/Logo.jpeg';">
+                            </div>
+                            <div>
+                                <a href="{% url 'erp:cliente_detalle' c.id %}" class="font-bold text-slate-900 hover:text-blue-600 text-xs block">
+                                    {{ c.nombre }}
+                                </a>
+                                <span class="text-[10px] text-slate-400 font-mono">
+                                    {% if c.usuario %}@{{ c.usuario.username }}{% else %}ID: #{{ c.id }}{% endif %}
+                                </span>
+                            </div>
+                        </div>
+                    </td>
+
+                    <!-- Contacto -->
+                    <td class="px-5 py-3.5 text-slate-600">
+                        <div class="space-y-0.5">
+                            <span class="flex items-center gap-1.5 text-slate-700">
+                                <i class="bi bi-envelope text-slate-400 text-[11px]"></i>
+                                {{ c.correo|default:"Sin correo" }}
+                            </span>
+                            <span class="flex items-center gap-1.5 text-[11px] text-slate-500">
+                                <i class="bi bi-telephone text-slate-400 text-[10px]"></i>
+                                {{ c.telefono|default:"Sin teléfono" }}
+                            </span>
+                        </div>
+                    </td>
+
+                    <!-- Etapa CRM -->
+                    <td class="px-5 py-3.5 text-center">
+                        {% if c.etapa_crm == 'FRECUENTE' %}
+                            <span class="inline-flex items-center gap-1 bg-amber-50 text-amber-700 border border-amber-200 px-2.5 py-0.5 rounded-full text-[10px] font-bold">
+                                <i class="bi bi-star-fill text-[9px]"></i> Frecuente
+                            </span>
+                        {% elif c.etapa_crm == 'ACTIVO' %}
+                            <span class="inline-flex items-center gap-1 bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-0.5 rounded-full text-[10px] font-bold">
+                                <i class="bi bi-check-circle text-[9px]"></i> Activo
+                            </span>
+                        {% elif c.etapa_crm == 'PROSPECTO' %}
+                            <span class="inline-flex items-center gap-1 bg-purple-50 text-purple-700 border border-purple-200 px-2.5 py-0.5 rounded-full text-[10px] font-bold">
+                                <i class="bi bi-compass text-[9px]"></i> Prospecto
+                            </span>
+                        {% else %}
+                            <span class="inline-flex items-center gap-1 bg-slate-100 text-slate-600 border border-slate-200 px-2.5 py-0.5 rounded-full text-[10px] font-semibold">
+                                Inactivo
+                            </span>
+                        {% endif %}
+                    </td>
+
+                    <!-- Estado -->
+                    <td class="px-5 py-3.5 text-center">
+                        {% if c.estado == 'ACTIVO' %}
+                            <span class="inline-flex items-center gap-1 text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200 text-[10px]">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Activo
+                            </span>
+                        {% else %}
+                            <span class="inline-flex items-center gap-1 text-slate-500 font-semibold bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200 text-[10px]">
+                                <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> Inactivo
+                            </span>
+                        {% endif %}
+                    </td>
+
+                    <!-- Órdenes ERP -->
+                    <td class="px-5 py-3.5 text-center">
+                        {% if c.num_ordenes > 0 %}
+                            <span class="inline-flex items-center justify-center font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+                                {{ c.num_ordenes }} orden{{ c.num_ordenes|pluralize:"es" }}
+                            </span>
+                        {% else %}
+                            <span class="text-slate-400 text-[11px]">—</span>
+                        {% endif %}
+                    </td>
+
+                    <!-- Total Facturado -->
+                    <td class="px-5 py-3.5 text-right font-bold text-slate-800">
+                        {% if c.total_gastado %}
+                            ${{ c.total_gastado|floatformat:2 }}
+                        {% else %}
+                            <span class="text-slate-400 font-normal">$0.00</span>
+                        {% endif %}
+                    </td>
+
+                    <!-- Acciones -->
+                    <td class="px-5 py-3.5 text-center">
+                        <div class="inline-flex items-center gap-1.5">
+                            <!-- Crear orden rápida con este cliente -->
+                            <a href="{% url 'erp:nueva_orden_paso1' %}?cliente_id={{ c.id }}"
+                               class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-white font-bold text-[11px] shadow-xs hover:opacity-95 transition"
+                               style="background-color:#3b82f6;"
+                               title="Generar nueva orden en ERP para este cliente">
+                                <i class="bi bi-cart-plus"></i>
+                                <span>+ Orden</span>
+                            </a>
+
+                            <!-- Ver detalle -->
+                            <a href="{% url 'erp:cliente_detalle' c.id %}"
+                               class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 hover:bg-blue-50 hover:text-blue-600 flex items-center justify-center transition"
+                               title="Ver perfil completo y compras">
+                                <i class="bi bi-eye text-xs"></i>
+                            </a>
+
+                            <!-- Editar cliente modal -->
+                            <button onclick="abrirModalEditarCliente('{{ c.id }}', '{{ c.nombre|escapejs }}', '{{ c.correo|default:''|escapejs }}', '{{ c.telefono|default:''|escapejs }}', '{{ c.etapa_crm }}', '{{ c.estado }}')"
+                                    class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 flex items-center justify-center transition"
+                                    title="Editar datos del cliente">
+                                <i class="bi bi-pencil-square text-xs"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="p-12 text-center">
+        <div class="w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center text-2xl mx-auto mb-3">
+            <i class="bi bi-people"></i>
+        </div>
+        <p class="text-sm font-semibold text-slate-700">No se encontraron clientes</p>
+        <p class="text-xs text-slate-400 mt-1">Prueba cambiando los filtros de búsqueda o agrega un nuevo cliente.</p>
+        <button onclick="abrirModalNuevoCliente()"
+                class="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-xs font-bold rounded-xl hover:bg-blue-700 transition">
+            <i class="bi bi-plus-lg"></i> Registrar Cliente
+        </button>
+    </div>
+    {% endif %}
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- MODAL: NUEVO CLIENTE (Sin salir del ERP)                                   -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<div id="modalNuevoCliente" style="display: none;" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full border border-slate-200 overflow-hidden transform transition-all animate-in fade-in zoom-in-95">
+        <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-blue-500/20 text-blue-400 flex items-center justify-center text-base">
+                    <i class="bi bi-person-plus-fill"></i>
+                </div>
+                <h3 class="text-sm font-bold">Registrar Cliente en ERP</h3>
+            </div>
+            <button onclick="cerrarModalNuevoCliente()" class="text-slate-400 hover:text-white transition">
+                <i class="bi bi-x-lg text-sm"></i>
+            </button>
+        </div>
+
+        <form method="post" action="{% url 'erp:clientes' %}" class="p-6 space-y-4">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="crear_cliente">
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Nombre completo <span class="text-rose-500">*</span></label>
+                <input type="text" name="nombre" required placeholder="Ej: Mariscos del Norte S.A. o Juan Pérez"
+                       class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Correo electrónico</label>
+                <input type="email" name="correo" placeholder="cliente@ejemplo.com"
+                       class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Teléfono</label>
+                <input type="text" name="telefono" placeholder="Ej: (494) 123-4567"
+                       class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Etapa de Relación (CRM)</label>
+                <select name="etapa_crm" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    <option value="PROSPECTO">Prospecto (Nuevo contacto)</option>
+                    <option value="ACTIVO" selected>Activo (Cliente regular)</option>
+                    <option value="FRECUENTE">Frecuente (Alto volumen)</option>
+                    <option value="INACTIVO">Inactivo</option>
+                </select>
+            </div>
+
+            <div class="pt-2 flex items-center justify-end gap-2 border-t border-slate-100">
+                <button type="button" onclick="cerrarModalNuevoCliente()"
+                        class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition">
+                    Cancelar
+                </button>
+                <button type="submit"
+                        class="px-4 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow transition">
+                    Guardar Cliente
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- MODAL: EDITAR CLIENTE                                                     -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<div id="modalEditarCliente" style="display: none;" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full border border-slate-200 overflow-hidden">
+        <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-blue-500/20 text-blue-400 flex items-center justify-center text-base">
+                    <i class="bi bi-pencil-square"></i>
+                </div>
+                <h3 class="text-sm font-bold">Editar Cliente en ERP</h3>
+            </div>
+            <button onclick="cerrarModalEditarCliente()" class="text-slate-400 hover:text-white transition">
+                <i class="bi bi-x-lg text-sm"></i>
+            </button>
+        </div>
+
+        <form method="post" action="{% url 'erp:clientes' %}" class="p-6 space-y-4">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="editar_cliente">
+            <input type="hidden" name="cliente_id" id="edit_cliente_id">
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Nombre completo <span class="text-rose-500">*</span></label>
+                <input type="text" name="nombre" id="edit_nombre" required
+                       class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Correo electrónico</label>
+                <input type="email" name="correo" id="edit_correo"
+                       class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Teléfono</label>
+                <input type="text" name="telefono" id="edit_telefono"
+                       class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Etapa CRM</label>
+                    <select name="etapa_crm" id="edit_etapa" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        <option value="PROSPECTO">Prospecto</option>
+                        <option value="ACTIVO">Activo</option>
+                        <option value="FRECUENTE">Frecuente</option>
+                        <option value="INACTIVO">Inactivo</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Estado</label>
+                    <select name="estado" id="edit_estado" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        <option value="ACTIVO">Activo</option>
+                        <option value="INACTIVO">Inactivo</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="pt-2 flex items-center justify-end gap-2 border-t border-slate-100">
+                <button type="button" onclick="cerrarModalEditarCliente()"
+                        class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition">
+                    Cancelar
+                </button>
+                <button type="submit"
+                        class="px-4 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow transition">
+                    Guardar Cambios
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function abrirModalNuevoCliente() {
+        const m = document.getElementById('modalNuevoCliente');
+        m.style.display = 'flex';
+        m.classList.remove('hidden');
+    }
+    function cerrarModalNuevoCliente() {
+        const m = document.getElementById('modalNuevoCliente');
+        m.style.display = 'none';
+        m.classList.add('hidden');
+    }
+
+    function abrirModalEditarCliente(id, nombre, correo, telefono, etapa, estado) {
+        document.getElementById('edit_cliente_id').value = id;
+        document.getElementById('edit_nombre').value = nombre;
+        document.getElementById('edit_correo').value = correo;
+        document.getElementById('edit_telefono').value = telefono;
+        document.getElementById('edit_etapa').value = etapa;
+        document.getElementById('edit_estado').value = estado;
+        const m = document.getElementById('modalEditarCliente');
+        m.style.display = 'flex';
+        m.classList.remove('hidden');
+    }
+    function cerrarModalEditarCliente() {
+        const m = document.getElementById('modalEditarCliente');
+        m.style.display = 'none';
+        m.classList.add('hidden');
+    }
+
+    // Cerrar modales al presionar Escape
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            cerrarModalNuevoCliente();
+            cerrarModalEditarCliente();
+        }
+    });
+</script>
+{% endblock %}

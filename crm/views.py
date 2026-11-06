@@ -385,6 +385,9 @@ def reportes_metricas_view(request):
     
 @login_required(login_url='/crm/login/')
 def usuarios_view(request):
+    if request.user.groups.filter(name__in=['Ventas', 'Logistica']).exists():
+        messages.error(request, 'Tu rol no tiene permisos para ver ni gestionar usuarios.')
+        return redirect('erp:dashboard')
     if not request.user.is_staff and not request.user.is_superuser:
         messages.error(
             request,
@@ -416,6 +419,9 @@ def usuarios_view(request):
 
 @login_required(login_url='/crm/login/')
 def nuevo_usuario_view(request):
+    if request.user.groups.filter(name__in=['Ventas', 'Logistica']).exists():
+        messages.error(request, 'Tu rol no tiene permisos para crear usuarios.')
+        return redirect('erp:dashboard')
     if not request.user.is_staff:
         messages.error(request, 'No tienes permisos para crear usuarios.')
         return redirect('dashboard')
