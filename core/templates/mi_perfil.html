@@ -1,0 +1,92 @@
+{% extends 'cliente_base.html' %}
+{% block title %}Mi Perfil | El Camarón Crudo{% endblock %}
+
+{% block cliente_content %}
+<div class="card border-0 shadow-sm rounded-4 mb-4">
+    <div class="card-body p-4">
+        <h1 class="h4 fw-bold mb-1">Mi perfil</h1>
+        <p class="text-muted small mb-4">Administra tus datos personales y de contacto</p>
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="accion" value="perfil">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">Nombre completo</label>
+                    <input type="text" name="nombre" class="form-control" value="{{ cliente_tienda.nombre }}" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">Correo electrónico</label>
+                    <input type="email" name="correo" class="form-control" value="{{ cliente_tienda.correo }}" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">Teléfono</label>
+                    <input type="text" name="telefono" class="form-control" value="{{ cliente_tienda.telefono }}">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">Dirección predeterminada</label>
+                    <input type="text" name="direccion" class="form-control" value="{{ cliente_tienda.direccion }}" placeholder="Calle, número, colonia">
+                </div>
+            </div>
+            <button type="submit" class="btn btn-danger mt-4 px-4 fw-semibold">
+                <i class="bi bi-save me-1"></i> Guardar cambios
+            </button>
+        </form>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4">
+    <div class="card-body p-4">
+        <h2 class="h5 fw-bold mb-3"><i class="bi bi-geo-alt text-danger me-1"></i> Mis direcciones de entrega</h2>
+        <div class="row g-3 mb-4">
+            {% for dir in direcciones %}
+            <div class="col-md-6">
+                <div class="border rounded-3 p-3 h-100 d-flex justify-content-between align-items-start gap-2 bg-light">
+                    <div>
+                        <div class="fw-bold">
+                            {{ dir.alias }}
+                            {% if dir.es_principal %}<span class="badge bg-success ms-1">Principal</span>{% endif %}
+                        </div>
+                        <div class="small text-dark mt-1">{{ dir.direccion }}</div>
+                        {% if dir.referencia %}<small class="text-muted">Ref: {{ dir.referencia }}</small>{% endif %}
+                    </div>
+                    <form method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="accion" value="eliminar_direccion">
+                        <input type="hidden" name="direccion_id" value="{{ dir.id }}">
+                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Eliminar"><i class="bi bi-trash"></i></button>
+                    </form>
+                </div>
+            </div>
+            {% empty %}
+            <div class="col-12"><p class="text-muted small mb-0">Aún no tienes direcciones guardadas.</p></div>
+            {% endfor %}
+        </div>
+
+        <form method="post" class="border-top pt-3">
+            {% csrf_token %}
+            <input type="hidden" name="accion" value="agregar_direccion">
+            <h3 class="h6 fw-bold mb-3">Agregar nueva dirección</h3>
+            <div class="row g-2">
+                <div class="col-md-3">
+                    <input type="text" name="alias" class="form-control" placeholder="Alias (Ej. Casa)" required>
+                </div>
+                <div class="col-md-5">
+                    <input type="text" name="nueva_direccion" class="form-control" placeholder="Calle, número, colonia, ciudad" required>
+                </div>
+                <div class="col-md-4">
+                    <input type="text" name="referencia" class="form-control" placeholder="Referencias (opcional)">
+                </div>
+                <div class="col-12 d-flex justify-content-between align-items-center mt-2">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="es_principal" id="chk-principal" checked>
+                        <label class="form-check-label small" for="chk-principal">Usar como dirección principal</label>
+                    </div>
+                    <button type="submit" class="btn btn-outline-danger btn-sm fw-semibold">
+                        <i class="bi bi-plus-lg me-1"></i> Agregar dirección
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

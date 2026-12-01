@@ -1,15 +1,23 @@
+import os
+
 from django import forms
 from django.contrib.auth.models import User
-from .models import Cliente
+from .models import Cliente, Interaccion, sincronizar_clientes_registrados
 
 
 class ClienteForm(forms.ModelForm):
+    foto = forms.ImageField(required=False, widget=forms.FileInput(attrs={
+        'accept': 'image/jpeg,image/png,image/webp',
+        'class': 'w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-coral/20 focus:border-brand-coral'
+    }))
+
     class Meta:
         model = Cliente
         fields = [
             'nombre',
             'correo',
             'telefono',
+            'foto',
             'etapa_crm',
             'estado',
         ]
@@ -27,6 +35,10 @@ class ClienteForm(forms.ModelForm):
                 'class': 'w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-coral/20 focus:border-brand-coral',
                 'placeholder': '449-123-4567',
             }),
+            'foto': forms.FileInput(attrs={
+                'accept': 'image/jpeg,image/png,image/webp',
+                'class': 'w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-coral/20 focus:border-brand-coral',
+            }),
             'etapa_crm': forms.Select(attrs={
                 'class': 'w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-coral/20 focus:border-brand-coral',
             }),
@@ -35,8 +47,57 @@ class ClienteForm(forms.ModelForm):
             }),
         }
 
+    def clean_foto(self):
+        foto = self.cleaned_data.get('foto')
+        if foto is None:
+            return foto
+        if foto.size > 2 * 1024 * 1024:
+            raise forms.ValidationError('La imagen debe pesar menos de 2 MB.')
+        extension = os.path.splitext(foto.name)[1].lower()
+        if extension not in {'.jpg', '.jpeg', '.png', '.webp'}:
+            raise forms.ValidationError('Solo se permiten archivos JPG, PNG o WEBP.')
+        return foto
+
+
+class InteraccionForm(forms.ModelForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Las interacciones se registran para las mismas cuentas que se ven
+        # en el directorio de clientes, no para un catálogo separado.
+        sincronizar_clientes_registrados()
+        self.fields['cliente'].queryset = Cliente.objects.filter(
+            usuario__isnull=False,
+            usuario__is_staff=False,
+        ).order_by('nombre')
+
+    class Meta:
+        model = Interaccion
+        fields = ['cliente', 'tipo', 'descripcion']
+        widgets = {
+            'cliente': forms.Select(attrs={
+                'class': 'w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-coral/20 focus:border-brand-coral',
+            }),
+            'tipo': forms.Select(attrs={
+                'class': 'w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-coral/20 focus:border-brand-coral',
+            }),
+            'descripcion': forms.Textarea(attrs={
+                'class': 'w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-coral/20 focus:border-brand-coral',
+                'rows': 5,
+                'placeholder': 'Describe lo tratado con el cliente...',
+            }),
+        }
+
 
 class UsuarioForm(forms.ModelForm):
+    def __init__(self, *args, permitir_administrador=False,
+                 requerir_contrasena=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not permitir_administrador:
+            self.fields.pop('es_administrador', None)
+        if requerir_contrasena:
+            self.fields['password'].required = True
+            self.fields['password_confirmacion'].required = True
+
     password = forms.CharField(
         label='Contraseña',
         widget=forms.PasswordInput(attrs={
@@ -119,5 +180,14 @@ class UsuarioForm(forms.ModelForm):
 
             if commit:
                 usuario.save()
+                if not usuario.is_staff:
+                    Cliente.objects.update_or_create(
+                        usuario=usuario,
+                        defaults={
+                            'nombre': usuario.get_full_name() or usuario.username,
+                            'correo': usuario.email,
+                            'estado': 'ACTIVO' if usuario.is_active else 'INACTIVO',
+                        },
+                    )
 
             return usuario

@@ -6,17 +6,13 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ('crm', '0001_initial'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
-        migrations.RemoveField(
-            model_name='cliente',
-            name='empresa',
-        ),
+        migrations.RemoveField(model_name='cliente', name='empresa'),
         migrations.CreateModel(
             name='Interaccion',
             fields=[

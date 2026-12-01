@@ -46,16 +46,26 @@
         </div>
 
         <!-- MENÚ -->
-        <nav class="flex-1 p-4 space-y-1 text-sm font-medium">
+        <nav class="flex-1 p-4 space-y-1 text-sm font-medium overflow-y-auto">
 
             <a href="{% url 'dashboard' %}"
                class="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800/60 text-slate-300 transition">
                 - Dashboard
             </a>
 
+            <a href="{% url 'productos_crm' %}"
+               class="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800/60 text-slate-300 transition">
+                - Productos
+            </a>
+
             <a href="{% url 'clientes' %}"
                class="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800/60 text-slate-300 transition">
                 - Clientes
+            </a>
+
+            <a href="{% url 'interacciones' %}"
+               class="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800/60 text-slate-300 transition">
+                - Interacciones
             </a>
 
             <a href="{% url 'mi_actividad' %}"
@@ -66,6 +76,18 @@
             <a href="{% url 'reportes_metricas' %}"
                class="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800/60 text-slate-300 transition">
                 - Reportes y Métricas
+            </a>
+
+            <!-- Enlace directo al módulo SCM (Cadena de Suministros) -->
+            <a href="{% url 'scm:inicio' %}"
+               class="flex items-center gap-3 px-3 py-2.5 rounded-lg bg-teal-950/60 hover:bg-teal-900/80 text-emerald-400 font-bold transition border border-teal-800/60 shadow-xs">
+                - SCM Suministros
+            </a>
+
+            <!-- Enlace directo al módulo ERP -->
+            <a href="{% url 'erp:dashboard' %}"
+               class="flex items-center gap-3 px-3 py-2.5 rounded-lg bg-blue-950/60 hover:bg-blue-900/80 text-blue-400 font-bold transition border border-blue-800/60 shadow-xs">
+                - ERP Empresarial
             </a>
 
             {% if user.is_staff %}
@@ -80,24 +102,17 @@
                 - Mi Perfil
             </a>
 
+            <a href="{% url 'admin_tickets' %}"
+               class="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800/60 text-amber-300 transition">
+                - Tickets de Atención
+            </a>
+
+            <a href="{% url 'admin_panel' %}"
+               class="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800/60 text-slate-400 text-xs transition">
+                ← Panel Admin
+            </a>
+
         </nav>
-
-        <!-- CERRAR SESIÓN -->
-        <div class="p-4 border-t border-slate-800">
-
-            <form method="post" action="{% url 'core_logout' %}">
-                {% csrf_token %}
-
-                <button type="submit"
-                        class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-red-500/10 hover:text-red-400 transition">
-
-                    <span>↪</span>
-                    Cerrar sesión
-
-                </button>
-            </form>
-
-        </div>
 
         <!-- UBICACIÓN -->
         <div class="px-4 pb-4 text-xs text-slate-500">
@@ -124,6 +139,13 @@
 
             <!-- USUARIO -->
             <div class="flex items-center gap-3">
+
+                {% if user.is_authenticated %}
+                <form method="post" action="{% url 'crm_logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:border-red-200 hover:bg-red-50 hover:text-red-600 transition">Cerrar sesión</button>
+                </form>
+                {% endif %}
 
                 <div class="text-right">
 

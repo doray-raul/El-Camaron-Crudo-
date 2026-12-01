@@ -1,0 +1,222 @@
+{% extends "erp/base.html" %}
+{% load static %}
+
+{% block title %}Cliente: {{ cliente.nombre }} – ERP | El Camarón Crudo{% endblock %}
+{% block breadcrumb %}
+    <a href="{% url 'erp:clientes' %}" class="hover:underline text-slate-500">Clientes</a>
+    <span class="text-slate-400 mx-1">/</span>
+    <span>{{ cliente.nombre }}</span>
+{% endblock %}
+
+{% block content %}
+<!-- Header & Back Navigation -->
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+    <div class="flex items-center gap-3">
+        <a href="{% url 'erp:clientes' %}"
+           class="w-10 h-10 rounded-xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 flex items-center justify-center transition shadow-xs"
+           title="Volver al listado de clientes">
+            <i class="bi bi-arrow-left text-lg"></i>
+        </a>
+        <div>
+            <h2 class="text-2xl font-bold text-slate-800 flex items-center gap-2">
+                {{ cliente.nombre }}
+            </h2>
+            <p class="text-xs text-slate-500">
+                Detalle del cliente, historial de compras y órdenes integradas en el ERP.
+            </p>
+        </div>
+    </div>
+
+    <div class="flex items-center gap-2.5">
+        <a href="{% url 'erp:nueva_orden_paso1' %}?cliente_id={{ cliente.id }}"
+           class="flex items-center gap-2 px-4 py-2.5 rounded-xl text-white text-xs font-bold shadow hover:bg-blue-700 transition"
+           style="background-color:#3b82f6;">
+            <i class="bi bi-cart-plus-fill text-sm"></i>
+            <span>Nueva Orden ERP</span>
+        </a>
+    </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+    <!-- Columna Izquierda: Información de Perfil -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-6">
+        <div class="text-center pb-4 border-b border-slate-100">
+            <div class="w-20 h-20 rounded-full mx-auto bg-slate-100 border-2 border-blue-500/30 overflow-hidden mb-3 shadow-md">
+                <img src="{{ cliente.foto_url }}" alt="{{ cliente.nombre }}" class="w-full h-full object-cover" onerror="this.onerror=null; this.src='/static/img/Logo.jpeg';">
+            </div>
+            <h3 class="font-extrabold text-slate-800 text-base">{{ cliente.nombre }}</h3>
+            <p class="text-xs text-slate-400 font-mono mt-0.5">
+                {% if cliente.usuario %}Usuario: @{{ cliente.usuario.username }}{% else %}Cliente Directo{% endif %}
+            </p>
+            <div class="flex items-center justify-center gap-2 mt-2">
+                {% if cliente.etapa_crm == 'FRECUENTE' %}
+                    <span class="inline-flex items-center gap-1 bg-amber-50 text-amber-700 border border-amber-200 px-2.5 py-0.5 rounded-full text-xs font-bold">
+                        <i class="bi bi-star-fill text-[10px]"></i> Frecuente
+                    </span>
+                {% elif cliente.etapa_crm == 'ACTIVO' %}
+                    <span class="inline-flex items-center gap-1 bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-0.5 rounded-full text-xs font-bold">
+                        <i class="bi bi-check-circle text-[10px]"></i> Activo
+                    </span>
+                {% elif cliente.etapa_crm == 'PROSPECTO' %}
+                    <span class="inline-flex items-center gap-1 bg-purple-50 text-purple-700 border border-purple-200 px-2.5 py-0.5 rounded-full text-xs font-bold">
+                        <i class="bi bi-compass text-[10px]"></i> Prospecto
+                    </span>
+                {% else %}
+                    <span class="inline-flex items-center gap-1 bg-slate-100 text-slate-600 border border-slate-200 px-2.5 py-0.5 rounded-full text-xs font-semibold">
+                        Inactivo
+                    </span>
+                {% endif %}
+
+                {% if cliente.estado == 'ACTIVO' %}
+                    <span class="inline-flex items-center gap-1 bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-0.5 rounded-full text-xs font-semibold">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Operativo
+                    </span>
+                {% else %}
+                    <span class="inline-flex items-center gap-1 bg-rose-50 text-rose-700 border border-rose-200 px-2.5 py-0.5 rounded-full text-xs font-semibold">
+                        Inactivo
+                    </span>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Datos de Contacto -->
+        <div class="space-y-3 text-xs">
+            <h4 class="font-bold text-slate-700 uppercase tracking-wider text-[10px]">Información de Contacto</h4>
+            
+            <div class="flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100">
+                <i class="bi bi-envelope text-blue-600 text-base"></i>
+                <div>
+                    <span class="block text-[10px] text-slate-400">Correo Electrónico</span>
+                    <span class="font-semibold text-slate-700">{{ cliente.correo|default:"No especificado" }}</span>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100">
+                <i class="bi bi-telephone text-blue-600 text-base"></i>
+                <div>
+                    <span class="block text-[10px] text-slate-400">Teléfono de Contacto</span>
+                    <span class="font-semibold text-slate-700">{{ cliente.telefono|default:"No especificado" }}</span>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100">
+                <i class="bi bi-calendar3 text-blue-600 text-base"></i>
+                <div>
+                    <span class="block text-[10px] text-slate-400">Fecha de Registro</span>
+                    <span class="font-semibold text-slate-700">{{ cliente.fecha_registro|date:"d M Y, H:i" }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Columna Central y Derecha: Estadísticas y Órdenes ERP -->
+    <div class="lg:col-span-2 space-y-6">
+        <!-- KPIs del Cliente -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Órdenes Realizadas</p>
+                <p class="text-2xl font-extrabold text-blue-600 mt-1">{{ cliente.num_ordenes|default:0 }}</p>
+                <p class="text-[11px] text-slate-500 mt-0.5">En el módulo ERP</p>
+            </div>
+
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Facturado</p>
+                <p class="text-2xl font-extrabold text-slate-800 mt-1">${{ cliente.total_gastado|default:0|floatformat:2 }}</p>
+                <p class="text-[11px] text-slate-500 mt-0.5">Monto acumulado</p>
+            </div>
+
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Ticket Promedio</p>
+                <p class="text-2xl font-extrabold text-emerald-600 mt-1">
+                    {% if cliente.num_ordenes > 0 and cliente.total_gastado %}
+                        ${{ cliente.total_gastado|default:0|floatformat:2 }}
+                    {% else %}
+                        $0.00
+                    {% endif %}
+                </p>
+                <p class="text-[11px] text-slate-500 mt-0.5">Por transacción</p>
+            </div>
+        </div>
+
+        <!-- Tabla de Órdenes ERP de este cliente -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                    <i class="bi bi-receipt text-blue-600"></i>
+                    Historial de Órdenes ERP de este Cliente
+                </h3>
+                <a href="{% url 'erp:nueva_orden_paso1' %}?cliente_id={{ cliente.id }}"
+                   class="text-xs font-bold text-blue-600 hover:text-blue-800 flex items-center gap-1">
+                    <i class="bi bi-plus-circle"></i> Nueva Orden
+                </a>
+            </div>
+
+            {% if ordenes %}
+            <div class="overflow-x-auto">
+                <table class="w-full text-xs text-left">
+                    <thead class="border-b border-slate-200 bg-slate-50/80 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                        <tr>
+                            <th class="px-5 py-3.5">Folio</th>
+                            <th class="px-5 py-3.5">Fecha</th>
+                            <th class="px-5 py-3.5 text-center">Estado</th>
+                            <th class="px-5 py-3.5 text-right">Total</th>
+                            <th class="px-5 py-3.5 text-center">Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 font-medium">
+                        {% for ord in ordenes %}
+                        <tr class="hover:bg-slate-50/80 transition">
+                            <td class="px-5 py-3.5 font-mono font-bold text-blue-600">
+                                {{ ord.folio }}
+                            </td>
+                            <td class="px-5 py-3.5 text-slate-600">
+                                {{ ord.fecha|date:"d M Y" }}
+                            </td>
+                            <td class="px-5 py-3.5 text-center">
+                                {% if ord.estado == 'COMPLETADA' %}
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                        <i class="bi bi-check-all"></i> Completada
+                                    </span>
+                                {% elif ord.estado == 'PROCESANDO' %}
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                                        <i class="bi bi-arrow-repeat"></i> Procesando
+                                    </span>
+                                {% elif ord.estado == 'CANCELADA' %}
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                                        Cancelada
+                                    </span>
+                                {% else %}
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                                        Pendiente
+                                    </span>
+                                {% endif %}
+                            </td>
+                            <td class="px-5 py-3.5 text-right font-bold text-slate-800">
+                                ${{ ord.total|floatformat:2 }}
+                            </td>
+                            <td class="px-5 py-3.5 text-center">
+                                <a href="{% url 'erp:orden_detalle' ord.pk %}"
+                                   class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-blue-50 hover:text-blue-600 text-slate-700 transition"
+                                   title="Ver orden ERP completa">
+                                    <i class="bi bi-eye"></i> Ver Orden
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="p-8 text-center">
+                <i class="bi bi-receipt text-3xl text-slate-300 mb-2 block"></i>
+                <p class="text-xs text-slate-500 font-medium">Este cliente aún no tiene órdenes generadas en el módulo ERP.</p>
+                <a href="{% url 'erp:nueva_orden_paso1' %}?cliente_id={{ cliente.id }}"
+                   class="inline-flex items-center gap-1.5 mt-3 px-3 py-1.5 bg-blue-600 text-white text-xs font-bold rounded-lg hover:bg-blue-700 transition">
+                    <i class="bi bi-plus-lg"></i> Crear primera orden
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

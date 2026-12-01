@@ -1,0 +1,81 @@
+{% extends "erp/base.html" %}
+{% load static %}
+
+{% block title %}¡Orden Registrada con Éxito! | ERP{% endblock %}
+{% block breadcrumb %}Orden Exitosa{% endblock %}
+
+{% block content %}
+<div class="max-w-lg mx-auto mt-8">
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-8 text-center">
+
+        <!-- Success icon -->
+        <div class="w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-5 shadow-lg"
+             style="background:linear-gradient(135deg,#10b981,#047857);">
+            <i class="bi bi-check-lg text-white text-4xl"></i>
+        </div>
+
+        <h2 class="text-2xl font-extrabold text-slate-800 mb-1">¡Orden Registrada!</h2>
+        <p class="text-slate-500 text-sm mb-6">La orden fue creada, procesada y el inventario actualizado correctamente.</p>
+
+        <!-- Order details card -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-5 mb-6 text-left space-y-3">
+            <div class="flex justify-between items-center">
+                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Folio</span>
+                <span class="font-mono font-bold text-blue-700 text-lg">{{ orden.folio }}</span>
+            </div>
+            <div class="flex justify-between items-center border-t border-slate-100 pt-3">
+                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Cliente</span>
+                <span class="font-semibold text-slate-800">{{ orden.cliente.nombre }}</span>
+            </div>
+            <div class="flex justify-between items-center border-t border-slate-100 pt-3">
+                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Total</span>
+                <span class="font-bold text-emerald-700 text-xl">${{ orden.total|floatformat:2 }}</span>
+            </div>
+            <div class="flex justify-between items-center border-t border-slate-100 pt-3">
+                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Fecha</span>
+                <span class="text-slate-600">{{ orden.fecha }}</span>
+            </div>
+            <div class="flex justify-between items-center border-t border-slate-100 pt-3">
+                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Estado</span>
+                <span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">
+                    <i class="bi bi-check-circle-fill mr-1"></i> Completada
+                </span>
+            </div>
+        </div>
+
+        <!-- SCM integration notice -->
+        <div class="flex items-center gap-2 bg-blue-50 border border-blue-100 rounded-xl p-3 mb-6 text-left">
+            <i class="bi bi-boxes text-blue-500 text-xl flex-shrink-0"></i>
+            <div class="text-xs text-blue-800">
+                <strong>Inventario actualizado automáticamente.</strong> Se generaron movimientos de salida en el módulo SCM para todos los productos de esta orden.
+            </div>
+        </div>
+
+        <!-- Action buttons -->
+        <div class="flex gap-3">
+            <a href="{% url 'erp:orden_detalle' orden.pk %}"
+               class="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold text-blue-700 border-2 border-blue-200 hover:bg-blue-50 transition">
+                <i class="bi bi-eye"></i> Ver Orden
+            </a>
+            <a href="{% url 'erp:ordenes' %}"
+               class="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold text-white shadow hover:opacity-90 transition"
+               style="background-color:#3b82f6;">
+                <i class="bi bi-list-ul"></i> Ir a Órdenes
+            </a>
+        </div>
+
+        <!-- Additional quick links -->
+        <div class="mt-4 pt-4 border-t border-slate-100 flex justify-center gap-4 text-xs text-slate-400">
+            <a href="{% url 'erp:nueva_orden_paso1' %}" class="hover:text-blue-500 transition flex items-center gap-1">
+                <i class="bi bi-plus-circle"></i> Nueva Orden
+            </a>
+            <a href="{% url 'erp:dashboard' %}" class="hover:text-blue-500 transition flex items-center gap-1">
+                <i class="bi bi-grid"></i> Dashboard
+            </a>
+            <a href="{% url 'scm:movimientos' %}" class="hover:text-amber-500 transition flex items-center gap-1">
+                <i class="bi bi-arrow-left-right"></i> Ver Movimientos SCM
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

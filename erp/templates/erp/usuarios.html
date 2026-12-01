@@ -1,0 +1,423 @@
+{% extends "erp/base.html" %}
+{% load static %}
+
+{% block title %}Usuarios y Empleados – ERP | El Camarón Crudo{% endblock %}
+{% block breadcrumb %}Usuarios{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto space-y-6">
+
+    <!-- Header del Módulo -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h2 class="text-2xl font-bold text-slate-800 flex items-center gap-2.5">
+                <span class="w-10 h-10 rounded-xl bg-blue-600/10 text-blue-600 flex items-center justify-center text-xl">
+                    <i class="bi bi-people-fill"></i>
+                </span>
+                Usuarios y Empleados
+            </h2>
+            <p class="text-xs text-slate-500 mt-1">
+                Administración de cuentas, accesos y roles del sistema integrados dentro del ERP.
+            </p>
+        </div>
+        <div class="flex items-center gap-2.5 flex-shrink-0">
+            <button onclick="document.getElementById('modalNuevoUsuarioERP').style.display='flex'"
+                    class="flex items-center gap-2 px-4 py-2.5 rounded-xl text-white text-xs font-bold shadow hover:bg-blue-700 transition"
+                    style="background-color:#3b82f6;">
+                <i class="bi bi-person-plus-fill text-sm"></i>
+                <span>Nuevo Usuario</span>
+            </button>
+            {% if request.user.is_superuser %}
+            <a href="{% url 'erp:panel_roles' %}"
+               class="flex items-center gap-2 px-4 py-2.5 rounded-xl text-slate-700 bg-white border border-slate-200 text-xs font-bold shadow-sm hover:bg-slate-50 transition">
+                <i class="bi bi-shield-lock text-blue-600 text-sm"></i>
+                <span>Configuración / Roles</span>
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- ── Tarjetas de Métricas (KPIs) ── -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex items-center gap-3.5">
+            <div class="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-xl">
+                <i class="bi bi-people"></i>
+            </div>
+            <div>
+                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Usuarios</p>
+                <p class="text-xl font-extrabold text-slate-800 leading-tight">{{ total_usuarios }}</p>
+                <p class="text-[11px] text-slate-500">Cuentas registradas</p>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex items-center gap-3.5">
+            <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl">
+                <i class="bi bi-person-check-fill"></i>
+            </div>
+            <div>
+                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Usuarios Activos</p>
+                <p class="text-xl font-extrabold text-slate-800 leading-tight">{{ usuarios_activos }}</p>
+                <p class="text-[11px] text-emerald-600 font-medium">Con acceso habilitado</p>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex items-center gap-3.5">
+            <div class="w-11 h-11 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center text-xl">
+                <i class="bi bi-person-x-fill"></i>
+            </div>
+            <div>
+                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Inactivos</p>
+                <p class="text-xl font-extrabold text-slate-800 leading-tight">{{ usuarios_inactivos }}</p>
+                <p class="text-[11px] text-slate-500 font-medium">Acceso suspendido</p>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex items-center gap-3.5">
+            <div class="w-11 h-11 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center text-xl">
+                <i class="bi bi-shield-lock-fill"></i>
+            </div>
+            <div>
+                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Administradores</p>
+                <p class="text-xl font-extrabold text-slate-800 leading-tight">{{ administradores }}</p>
+                <p class="text-[11px] text-purple-600 font-medium">Personal con acceso staff</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filtro de Búsqueda -->
+    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
+        <div class="relative flex-1 w-full">
+            <i class="bi bi-search absolute left-3.5 top-2.5 text-slate-400 text-sm"></i>
+            <input type="text"
+                   id="buscarUsuario"
+                   placeholder="Buscar usuario por nombre, apellido, correo o rol..."
+                   class="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition">
+        </div>
+        <div class="flex items-center gap-2 text-xs text-slate-500">
+            <span class="inline-block w-2 h-2 rounded-full bg-emerald-500"></span> Activos
+            <span class="inline-block w-2 h-2 rounded-full bg-slate-400 ml-2"></span> Inactivos
+        </div>
+    </div>
+
+    <!-- Tabla de Usuarios -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs" id="tablaUsuarios">
+                <thead class="bg-slate-50 text-slate-500 font-bold uppercase text-[10px] tracking-wider border-b border-slate-200">
+                    <tr>
+                        <th class="px-5 py-3.5">ID</th>
+                        <th class="px-5 py-3.5">Usuario</th>
+                        <th class="px-5 py-3.5">Nombre Completo</th>
+                        <th class="px-5 py-3.5">Correo Electrónico</th>
+                        <th class="px-5 py-3.5 text-center">Rol</th>
+                        <th class="px-5 py-3.5 text-center">Estado</th>
+                        <th class="px-5 py-3.5 text-right">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 font-medium text-slate-700" id="usuariosBody">
+                    {% for u in usuarios %}
+                    <tr class="hover:bg-slate-50/80 transition usuario-row"
+                        data-info="{{ u.username|lower }} {{ u.get_full_name|lower }} {{ u.email|lower }} {{ u.computed_role|lower }}">
+                        <td class="px-5 py-3.5 font-bold text-slate-400">
+                            #{{ u.id }}
+                        </td>
+                        <td class="px-5 py-3.5">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-8 h-8 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-600 font-bold text-xs">
+                                    {{ u.first_name|first|default:u.username|first|upper }}
+                                </div>
+                                <div>
+                                    <span class="font-bold text-slate-900 block text-xs">{{ u.username }}</span>
+                                    {% if u == request.user %}
+                                    <span class="text-[10px] text-blue-600 font-bold">(Tu cuenta)</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </td>
+                        <td class="px-5 py-3.5 font-semibold text-slate-800">
+                            {{ u.get_full_name|default:"—" }}
+                        </td>
+                        <td class="px-5 py-3.5 text-slate-600">
+                            {{ u.email|default:"Sin correo" }}
+                        </td>
+                        <td class="px-5 py-3.5 text-center">
+                            <span class="inline-block px-2.5 py-1 rounded-md text-[11px] font-bold border {{ u.role_badge_class }}">
+                                {{ u.computed_role }}
+                            </span>
+                        </td>
+                        <td class="px-5 py-3.5 text-center">
+                            {% if u.is_active %}
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Activo
+                            </span>
+                            {% else %}
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
+                                <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> Inactivo
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td class="px-5 py-3.5 text-right">
+                            <div class="flex items-center justify-end gap-1.5">
+                                <!-- Editar -->
+                                <button type="button"
+                                        onclick="abrirModalEditarUsuario({{ u.id }}, '{{ u.username|escapejs }}', '{{ u.first_name|escapejs }}', '{{ u.last_name|escapejs }}', '{{ u.email|escapejs }}', '{{ u.computed_role|escapejs }}')"
+                                        class="px-2.5 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-lg text-xs font-semibold transition"
+                                        title="Editar Usuario">
+                                    <i class="bi bi-pencil-square"></i> Editar
+                                </button>
+
+                                <!-- Activar / Desactivar -->
+                                {% if u != request.user %}
+                                <form method="post" action="{% url 'erp:usuarios' %}" class="inline">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="toggle_activo">
+                                    <input type="hidden" name="usuario_id" value="{{ u.id }}">
+                                    {% if u.is_active %}
+                                    <button type="submit"
+                                            onclick="return confirm('¿Desactivar el acceso de «{{ u.username }}»?');"
+                                            class="px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-700 rounded-lg text-xs font-semibold transition"
+                                            title="Desactivar usuario">
+                                        <i class="bi bi-slash-circle"></i>
+                                    </button>
+                                    {% else %}
+                                    <button type="submit"
+                                            class="px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-lg text-xs font-semibold transition"
+                                            title="Activar usuario">
+                                        <i class="bi bi-check-circle"></i>
+                                    </button>
+                                    {% endif %}
+                                </form>
+                                {% endif %}
+
+                                <!-- Eliminar (Super Admin only, not self) -->
+                                {% if request.user.is_superuser and u != request.user %}
+                                <form method="post" action="{% url 'erp:usuarios' %}" class="inline">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="eliminar_usuario">
+                                    <input type="hidden" name="usuario_id" value="{{ u.id }}">
+                                    <button type="submit"
+                                            onclick="return confirm('¿Estás seguro de eliminar permanentemente a «{{ u.username }}»?');"
+                                            class="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-lg text-xs font-semibold transition"
+                                            title="Eliminar usuario">
+                                        <i class="bi bi-trash3"></i>
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center py-12 text-slate-400">
+                            <i class="bi bi-people text-3xl block mb-2 opacity-50"></i>
+                            No hay usuarios registrados en el sistema.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- ================= MODAL: NUEVO USUARIO ERP ================= -->
+<div id="modalNuevoUsuarioERP" style="display:none;" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+            <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                <i class="bi bi-person-plus-fill text-blue-600"></i> Registrar Nuevo Usuario
+            </h3>
+            <button type="button" onclick="document.getElementById('modalNuevoUsuarioERP').style.display='none'" class="text-slate-400 hover:text-slate-600">
+                <i class="bi bi-x-lg text-sm"></i>
+            </button>
+        </div>
+
+        <form method="post" action="{% url 'erp:usuarios' %}" class="p-6 space-y-4">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="crear_usuario">
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Nombre</label>
+                    <input type="text" name="first_name" required placeholder="Ej. Juan"
+                           class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Apellidos</label>
+                    <input type="text" name="last_name" required placeholder="Ej. Pérez"
+                           class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Nombre de Usuario</label>
+                    <input type="text" name="username" placeholder="Opcional (por defecto correo)"
+                           class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Correo Electrónico</label>
+                    <input type="email" name="email" required placeholder="usuario@elcamaroncrudo.com"
+                           class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Rol en el Sistema</label>
+                <select name="rol" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    <option value="Cliente">Cliente (Acceso a tienda y compras)</option>
+                    <option value="Ventas">Ejecutivo de Ventas (CRM, Clientes, Órdenes ERP)</option>
+                    <option value="Logística">Logística y Suministros (SCM, Inventario, Productos)</option>
+                    {% if puede_crear_administradores %}
+                    <option value="Administrador">Administrador (Acceso total al sistema)</option>
+                    {% endif %}
+                </select>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Contraseña</label>
+                    <input type="password" name="password" required minlength="6" placeholder="Mínimo 6 caracteres"
+                           class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Confirmar Contraseña</label>
+                    <input type="password" name="password_confirmacion" required minlength="6" placeholder="Repite la contraseña"
+                           class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                </div>
+            </div>
+
+            <div class="pt-4 border-t border-slate-100 flex items-center justify-end gap-3">
+                <button type="button"
+                        onclick="document.getElementById('modalNuevoUsuarioERP').style.display='none'"
+                        class="px-4 py-2 border border-slate-300 text-slate-600 rounded-xl text-xs font-semibold hover:bg-slate-50 transition">
+                    Cancelar
+                </button>
+                <button type="submit" class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition shadow-sm">
+                    Guardar Usuario
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ================= MODAL: EDITAR USUARIO ERP ================= -->
+<div id="modalEditarUsuarioERP" style="display:none;" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+            <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                <i class="bi bi-pencil-square text-blue-600"></i> Modificar Usuario
+            </h3>
+            <button type="button" onclick="document.getElementById('modalEditarUsuarioERP').style.display='none'" class="text-slate-400 hover:text-slate-600">
+                <i class="bi bi-x-lg text-sm"></i>
+            </button>
+        </div>
+
+        <form method="post" action="{% url 'erp:usuarios' %}" class="p-6 space-y-4">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="editar_usuario">
+            <input type="hidden" name="usuario_id" id="edit_usuario_id">
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Nombre de Usuario</label>
+                <input type="text" id="edit_username" disabled
+                       class="w-full px-3 py-2 bg-slate-100 border border-slate-200 rounded-xl text-xs text-slate-500 cursor-not-allowed">
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Nombre</label>
+                    <input type="text" name="first_name" id="edit_first_name" required
+                           class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Apellidos</label>
+                    <input type="text" name="last_name" id="edit_last_name" required
+                           class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Correo Electrónico</label>
+                <input type="email" name="email" id="edit_email" required
+                       class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+            </div>
+
+            {% if request.user.is_superuser %}
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Rol en el Sistema</label>
+                <select name="rol" id="edit_rol" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    <option value="Cliente">Cliente</option>
+                    <option value="Ventas">Ejecutivo de Ventas</option>
+                    <option value="Logística">Logística y Suministros</option>
+                    <option value="Administrador">Administrador</option>
+                </select>
+            </div>
+            {% endif %}
+
+            <div class="border-t border-slate-100 pt-3">
+                <p class="text-[11px] text-slate-500 mb-2 font-medium">Dejar en blanco si no deseas cambiar la contraseña:</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Nueva Contraseña</label>
+                        <input type="password" name="password" minlength="6" placeholder="Opcional"
+                               class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Confirmar</label>
+                        <input type="password" name="password_confirmacion" minlength="6" placeholder="Opcional"
+                               class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                </div>
+            </div>
+
+            <div class="pt-4 border-t border-slate-100 flex items-center justify-end gap-3">
+                <button type="button"
+                        onclick="document.getElementById('modalEditarUsuarioERP').style.display='none'"
+                        class="px-4 py-2 border border-slate-300 text-slate-600 rounded-xl text-xs font-semibold hover:bg-slate-50 transition">
+                    Cancelar
+                </button>
+                <button type="submit" class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition shadow-sm">
+                    Guardar Cambios
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Filtro en tiempo real para la tabla de usuarios
+document.getElementById('buscarUsuario').addEventListener('input', function() {
+    const q = this.value.toLowerCase().trim();
+    document.querySelectorAll('.usuario-row').forEach(row => {
+        const info = row.dataset.info || '';
+        row.style.display = (!q || info.includes(q)) ? '' : 'none';
+    });
+});
+
+function abrirModalEditarUsuario(id, username, firstName, lastName, email, role) {
+    document.getElementById('edit_usuario_id').value = id;
+    document.getElementById('edit_username').value = username;
+    document.getElementById('edit_first_name').value = firstName;
+    document.getElementById('edit_last_name').value = lastName;
+    document.getElementById('edit_email').value = email;
+
+    const selectRol = document.getElementById('edit_rol');
+    if (selectRol) {
+        if (role === 'Super Admin' || role === 'Administrador') {
+            selectRol.value = 'Administrador';
+        } else if (role === 'Ventas') {
+            selectRol.value = 'Ventas';
+        } else if (role === 'Logística') {
+            selectRol.value = 'Logística';
+        } else {
+            selectRol.value = 'Cliente';
+        }
+    }
+
+    document.getElementById('modalEditarUsuarioERP').style.display = 'flex';
+}
+</script>
+{% endblock %}

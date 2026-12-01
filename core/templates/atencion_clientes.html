@@ -1,0 +1,83 @@
+{% extends 'cliente_base.html' %}
+{% block title %}Atención a Clientes | El Camarón Crudo{% endblock %}
+
+{% block cliente_content %}
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body p-4">
+                <h1 class="h5 fw-bold mb-1"><i class="bi bi-chat-dots-fill text-primary me-1"></i> Nuevo ticket</h1>
+                <p class="text-muted small mb-3">Envía tu consulta o incidencia directamente a nuestro CRM</p>
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="asunto-ticket" class="form-label small fw-semibold">Asunto</label>
+                        <select id="asunto-ticket" name="asunto" class="form-select" required>
+                            <option value="Duda sobre mi pedido">Duda sobre mi pedido</option>
+                            <option value="Cambio de producto">Cambio de producto</option>
+                            <option value="Facturación">Facturación</option>
+                            <option value="Problema con pago o monedero">Problema con pago o monedero</option>
+                            <option value="Consulta general">Consulta general</option>
+                        </select>
+                    </div>
+                    {% if pedidos_cliente %}
+                    <div class="mb-3">
+                        <label for="pedido-ticket" class="form-label small fw-semibold">Pedido relacionado <span class="text-muted">(opcional)</span></label>
+                        <select id="pedido-ticket" name="pedido_id" class="form-select">
+                            <option value="">Ninguno en específico</option>
+                            {% for p in pedidos_cliente %}
+                                <option value="{{ p.id }}">{{ p.codigo_orden }} (${{ p.total|floatformat:2 }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {% endif %}
+                    <div class="mb-3">
+                        <label for="mensaje-ticket" class="form-label small fw-semibold">Mensaje</label>
+                        <textarea id="mensaje-ticket" name="mensaje" rows="4" class="form-control" placeholder="Escribe tu consulta con el mayor detalle posible..." required></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 fw-bold">
+                        <i class="bi bi-send-fill me-1"></i> Enviar ticket
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body p-4">
+                <h2 class="h5 fw-bold mb-3"><i class="bi bi-ticket-detailed text-danger me-1"></i> Mis tickets</h2>
+                <div class="vstack gap-3">
+                    {% for t in tickets %}
+                    <div class="border rounded-4 p-3 bg-light">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <div>
+                                <span class="badge bg-dark me-1">{{ t.folio }}</span>
+                                <strong>{{ t.asunto }}</strong>
+                            </div>
+                            {% if t.estado == 'RESPONDIDO' %}<span class="badge bg-success">Respondido</span>
+                            {% elif t.estado == 'EN_PROCESO' %}<span class="badge bg-warning text-dark">En proceso</span>
+                            {% elif t.estado == 'CERRADO' %}<span class="badge bg-secondary">Cerrado</span>
+                            {% else %}<span class="badge bg-primary">Abierto</span>{% endif %}
+                        </div>
+                        <p class="small text-dark mb-1">{{ t.mensaje }}</p>
+                        <small class="text-muted d-block">Enviado: {{ t.fecha|date:"d/m/Y H:i" }}{% if t.pedido %} · Orden {{ t.pedido.codigo_orden }}{% endif %}</small>
+                        {% if t.respuesta %}
+                        <div class="mt-2 p-2 rounded-3 bg-white border border-success-subtle small">
+                            <strong class="text-success"><i class="bi bi-reply-fill me-1"></i>Respuesta del equipo:</strong>
+                            <div>{{ t.respuesta }}</div>
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% empty %}
+                    <div class="text-center py-5 text-muted">
+                        <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                        Aún no has enviado tickets de atención.
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,182 @@
+{% extends 'scm/base.html' %}
+
+{% block title %}Proveedores (Listado) | SCM{% endblock %}
+{% block breadcrumb %}Proveedores{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto space-y-6">
+
+    <!-- Top Bar: Título y Botón Nuevo Proveedor -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-black text-slate-800 tracking-tight">Proveedores</h1>
+            <p class="text-xs text-slate-500">Visualiza y administra proveedores, contactos y canales de reposición.</p>
+        </div>
+        <div>
+            <button onclick="document.getElementById('modalNuevoProveedor').classList.remove('hidden')"
+                    class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-sm transition">
+                <i class="bi bi-plus-lg text-sm"></i> Nuevo proveedor
+            </button>
+        </div>
+    </div>
+
+    <!-- Filtro de Búsqueda -->
+    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between gap-4">
+        <form method="get" class="flex-1 flex items-center gap-3">
+            <div class="relative flex-1">
+                <i class="bi bi-search absolute left-3.5 top-2.5 text-slate-400 text-sm"></i>
+                <input type="text"
+                       name="q"
+                       value="{{ query }}"
+                       placeholder="Buscar proveedor por nombre, contacto, correo o teléfono..."
+                       class="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition">
+            </div>
+            <button type="submit" class="bg-slate-800 text-white text-xs font-semibold px-4 py-2 rounded-xl hover:bg-slate-700 transition">
+                Buscar
+            </button>
+            {% if query %}
+            <a href="{% url 'scm:proveedores' %}" class="text-xs text-slate-500 hover:text-rose-600 px-2 py-1">
+                Limpiar
+            </a>
+            {% endif %}
+        </form>
+    </div>
+
+    <!-- Tabla de Proveedores (Pantalla 4) -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 text-slate-500 font-bold uppercase text-[10px] tracking-wider border-b border-slate-200">
+                    <tr>
+                        <th class="px-5 py-3.5">Nombre</th>
+                        <th class="px-5 py-3.5">Contacto</th>
+                        <th class="px-5 py-3.5">Correo</th>
+                        <th class="px-5 py-3.5">Teléfono</th>
+                        <th class="px-5 py-3.5">Dirección</th>
+                        <th class="px-5 py-3.5 text-center">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 font-medium text-slate-700">
+                    {% for prov in proveedores %}
+                    <tr class="hover:bg-slate-50/80 transition">
+                        <!-- Nombre -->
+                        <td class="px-5 py-3">
+                            <span class="font-bold text-slate-900 block text-sm">{{ prov.nombre }}</span>
+                            <span class="text-[10px] text-emerald-600 font-semibold">{{ prov.productos.count }} producto{{ prov.productos.count|pluralize }} surtido{{ prov.productos.count|pluralize }}</span>
+                        </td>
+
+                        <!-- Contacto -->
+                        <td class="px-5 py-3 text-slate-700">
+                            {{ prov.contacto }}
+                        </td>
+
+                        <!-- Correo -->
+                        <td class="px-5 py-3">
+                            <a href="mailto:{{ prov.correo }}" class="text-teal-700 hover:underline">
+                                {{ prov.correo }}
+                            </a>
+                        </td>
+
+                        <!-- Teléfono -->
+                        <td class="px-5 py-3 text-slate-600 font-semibold">
+                            {{ prov.telefono }}
+                        </td>
+
+                        <!-- Dirección -->
+                        <td class="px-5 py-3 text-slate-500 text-[11px] max-w-xs truncate">
+                            {{ prov.direccion|default:"No registrada" }}
+                        </td>
+
+                        <!-- Acciones -->
+                        <td class="px-5 py-3 text-center">
+                            <div class="inline-flex items-center gap-1.5">
+                                <a href="{% url 'scm:proveedor_editar' prov.id %}"
+                                   class="w-7 h-7 rounded-lg bg-sky-50 text-sky-600 hover:bg-sky-100 flex items-center justify-center transition"
+                                   title="Editar proveedor">
+                                    <i class="bi bi-pencil-square text-xs"></i>
+                                </a>
+                                <form method="post" action="{% url 'scm:proveedor_eliminar' prov.id %}" onsubmit="return confirm('¿Seguro que deseas eliminar este proveedor?');" class="inline">
+                                    {% csrf_token %}
+                                    <button type="submit"
+                                            class="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 flex items-center justify-center transition"
+                                            title="Eliminar proveedor">
+                                        <i class="bi bi-trash text-xs"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center py-12 text-slate-400 text-xs">
+                            No hay proveedores registrados en la base de datos.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<!-- ==========================================
+     MODAL: NUEVO PROVEEDOR (PANTALLA 5)
+     ========================================== -->
+<div id="modalNuevoProveedor" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full overflow-hidden animate-fadeIn">
+        <!-- Header Modal -->
+        <div class="px-6 py-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+            <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                <i class="bi bi-truck text-emerald-600"></i> Nuevo proveedor
+            </h3>
+            <button onclick="document.getElementById('modalNuevoProveedor').classList.add('hidden')" class="text-slate-400 hover:text-slate-600">
+                <i class="bi bi-x-lg text-sm"></i>
+            </button>
+        </div>
+
+        <!-- Formulario Modal -->
+        <form method="post" action="{% url 'scm:proveedor_crear' %}" class="p-6 space-y-4">
+            {% csrf_token %}
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Nombre</label>
+                {{ form.nombre }}
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Contacto</label>
+                {{ form.contacto }}
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Correo</label>
+                    {{ form.correo }}
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Teléfono</label>
+                    {{ form.telefono }}
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Dirección</label>
+                {{ form.direccion }}
+            </div>
+
+            <div class="pt-4 border-t border-slate-100 flex items-center justify-end gap-3">
+                <button type="button"
+                        onclick="document.getElementById('modalNuevoProveedor').classList.add('hidden')"
+                        class="px-4 py-2 border border-slate-300 text-slate-600 rounded-xl text-xs font-semibold hover:bg-slate-50 transition">
+                    Cancelar
+                </button>
+                <button type="submit"
+                        class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition shadow-sm">
+                    Guardar
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

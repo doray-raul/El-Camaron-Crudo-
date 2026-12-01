@@ -1,0 +1,210 @@
+{% extends 'scm/base.html' %}
+
+{% block title %}Logística (Push vs Pull) | SCM{% endblock %}
+{% block breadcrumb %}Logística y Estrategias{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto space-y-8">
+
+    <!-- Top Bar -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-black text-slate-800 tracking-tight">Logística – Estrategias de Reposición</h1>
+            <p class="text-xs text-slate-500">Configuración y comparativa de modelos de abastecimiento Push (anticipado) y Pull (bajo demanda).</p>
+        </div>
+        <div>
+            <a href="{% url 'scm:verificar_push' %}"
+               class="inline-flex items-center gap-2 bg-amber-500 hover:bg-amber-400 text-slate-900 text-xs font-extrabold px-4 py-2.5 rounded-xl transition shadow-sm">
+                <i class="bi bi-lightning-charge-fill text-amber-900"></i> Evaluar Reposición PUSH Ahora
+            </a>
+        </div>
+    </div>
+
+    <!-- SECCIÓN 1: PANTALLA 9 - CONFIGURAR ESTRATEGIA -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+        <!-- Formulario: Configurar Estrategia (Pantalla 9) -->
+        <div class="lg:col-span-1 bg-white rounded-2xl border border-slate-200 shadow-sm p-6 flex flex-col justify-between">
+            <div>
+                <div class="flex items-center gap-2 mb-4">
+                    <div class="w-8 h-8 rounded-lg bg-teal-50 text-teal-700 flex items-center justify-center font-bold">
+                        <i class="bi bi-sliders"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-sm font-bold text-slate-800">Configurar estrategia</h2>
+                        <span class="text-[11px] text-slate-400">Define Push o Pull por producto</span>
+                    </div>
+                </div>
+
+                <form method="post" action="{% url 'scm:logistica' %}" class="space-y-4">
+                    {% csrf_token %}
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Producto</label>
+                        <select name="producto" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition">
+                            <option value="">Selecciona un producto...</option>
+                            {% for p in productos %}
+                            <option value="{{ p.id }}">{{ p.nombre }} (Actual: {{ p.estrategia }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-2">Estrategia logística</label>
+
+                        <!-- Opción PUSH -->
+                        <div class="p-3.5 mb-2.5 rounded-xl border border-amber-200 bg-amber-50/50 hover:bg-amber-50 transition cursor-pointer">
+                            <label class="flex items-start gap-3 cursor-pointer">
+                                <input type="radio" name="estrategia" value="PUSH" checked class="mt-0.5 text-amber-600 focus:ring-amber-500">
+                                <div>
+                                    <span class="font-bold text-xs text-amber-900 block flex items-center gap-1.5">
+                                        <i class="bi bi-box-arrow-right text-amber-600"></i> PUSH (Producción / Compra anticipada)
+                                    </span>
+                                    <span class="text-[11px] text-amber-700 block mt-0.5">
+                                        Se genera pedido de reposición automáticamente cuando el stock llega al nivel mínimo.
+                                    </span>
+                                </div>
+                            </label>
+                        </div>
+
+                        <!-- Opción PULL -->
+                        <div class="p-3.5 rounded-xl border border-sky-200 bg-sky-50/50 hover:bg-sky-50 transition cursor-pointer">
+                            <label class="flex items-start gap-3 cursor-pointer">
+                                <input type="radio" name="estrategia" value="PULL" class="mt-0.5 text-sky-600 focus:ring-sky-500">
+                                <div>
+                                    <span class="font-bold text-xs text-sky-900 block flex items-center gap-1.5">
+                                        <i class="bi bi-box-arrow-in-left text-sky-600"></i> PULL (Según demanda real)
+                                    </span>
+                                    <span class="text-[11px] text-sky-700 block mt-0.5">
+                                        Se genera pedido solo bajo pedido de cliente o demanda real confirmada.
+                                    </span>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <button type="submit"
+                            class="w-full mt-4 py-2.5 bg-teal-800 hover:bg-teal-900 text-white rounded-xl text-xs font-bold transition shadow-sm flex items-center justify-center gap-2">
+                        <i class="bi bi-check-lg"></i> Guardar estrategia
+                    </button>
+                </form>
+            </div>
+
+            <!-- Explicación Didáctica -->
+            <div class="mt-6 pt-4 border-t border-slate-100 text-[11px] text-slate-500 space-y-1">
+                <span class="font-bold text-slate-700 block">💡 Buenas prácticas industriales:</span>
+                <p>• <strong>PUSH:</strong> Recomendado para insumos básicos con alta rotación o tiempos largos de entrega.</p>
+                <p>• <strong>PULL:</strong> Recomendado para productos costosos, artesanías únicas o platillos perecederos bajo orden.</p>
+            </div>
+        </div>
+
+        <!-- SECCIÓN 2: PANTALLA 10 - COMPARATIVA PUSH VS PULL -->
+        <div class="lg:col-span-2 space-y-6">
+
+            <!-- Summary Cards: Push vs Pull -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <!-- Tarjeta PUSH -->
+                <div class="p-5 rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 to-orange-50/40 shadow-sm flex items-center justify-between">
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-xl bg-amber-500 text-white flex items-center justify-center text-2xl shadow-sm">
+                            <i class="bi bi-box-arrow-right"></i>
+                        </div>
+                        <div>
+                            <span class="text-[11px] uppercase tracking-wider font-bold text-amber-700 block">Estrategia PUSH</span>
+                            <span class="text-2xl font-black text-amber-950">{{ push_count }}</span>
+                            <span class="text-xs text-amber-800 font-medium">productos</span>
+                        </div>
+                    </div>
+                    <span class="text-[11px] text-amber-600 bg-amber-100 px-2 py-1 rounded-md font-semibold">
+                        Automático
+                    </span>
+                </div>
+
+                <!-- Tarjeta PULL -->
+                <div class="p-5 rounded-2xl border border-sky-200 bg-gradient-to-br from-sky-50 to-blue-50/40 shadow-sm flex items-center justify-between">
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-xl bg-sky-500 text-white flex items-center justify-center text-2xl shadow-sm">
+                            <i class="bi bi-box-arrow-in-left"></i>
+                        </div>
+                        <div>
+                            <span class="text-[11px] uppercase tracking-wider font-bold text-sky-700 block">Estrategia PULL</span>
+                            <span class="text-2xl font-black text-sky-950">{{ pull_count }}</span>
+                            <span class="text-xs text-sky-800 font-medium">productos</span>
+                        </div>
+                    </div>
+                    <span class="text-[11px] text-sky-600 bg-sky-100 px-2 py-1 rounded-md font-semibold">
+                        Bajo Demanda
+                    </span>
+                </div>
+            </div>
+
+            <!-- Tabla de Productos por Estrategia (Pantalla 10) -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                    <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                        <i class="bi bi-diagram-3-fill text-teal-700"></i> Productos por estrategia
+                    </h3>
+                    <span class="text-xs text-slate-500 font-medium">
+                        Total: {{ productos.count }} productos
+                    </span>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead class="bg-slate-50 text-slate-500 font-bold uppercase text-[10px] tracking-wider border-b border-slate-200">
+                            <tr>
+                                <th class="px-5 py-3">Producto</th>
+                                <th class="px-5 py-3">Categoría</th>
+                                <th class="px-5 py-3 text-center">Stock</th>
+                                <th class="px-5 py-3 text-center">Stock mín.</th>
+                                <th class="px-5 py-3 text-center">Estrategia</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 font-medium text-slate-700">
+                            {% for p in productos %}
+                            <tr class="hover:bg-slate-50/80 transition">
+                                <td class="px-5 py-3">
+                                    <span class="font-bold text-slate-900 block">{{ p.nombre }}</span>
+                                    <span class="text-[10px] text-slate-400 block">{{ p.proveedor.nombre|default:"Sin proveedor" }}</span>
+                                </td>
+                                <td class="px-5 py-3 text-slate-600">
+                                    {{ p.categoria }}
+                                </td>
+                                <td class="px-5 py-3 text-center">
+                                    <span class="font-bold {% if p.stock <= p.stock_minimo %}text-rose-600{% else %}text-slate-800{% endif %}">
+                                        {{ p.stock }}
+                                    </span>
+                                </td>
+                                <td class="px-5 py-3 text-center text-slate-500">
+                                    {{ p.stock_minimo }}
+                                </td>
+                                <td class="px-5 py-3 text-center">
+                                    {% if p.estrategia == 'PUSH' %}
+                                    <span class="inline-flex items-center gap-1 bg-amber-500/10 text-amber-600 font-bold px-2.5 py-1 rounded-md border border-amber-300 text-[10px]">
+                                        PUSH
+                                    </span>
+                                    {% else %}
+                                    <span class="inline-flex items-center gap-1 bg-sky-500/10 text-sky-600 font-bold px-2.5 py-1 rounded-md border border-sky-300 text-[10px]">
+                                        PULL
+                                    </span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="5" class="text-center py-8 text-slate-400 text-xs">
+                                    No hay productos para mostrar.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+{% endblock %}

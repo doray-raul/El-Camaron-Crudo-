@@ -1,0 +1,282 @@
+{% extends "erp/base.html" %}
+{% load static %}
+
+{% block title %}Nueva Orden – Paso 2 | ERP{% endblock %}
+{% block breadcrumb %}Nueva Orden · Paso 2: Agregar Productos{% endblock %}
+
+{% block content %}
+<!-- Stepper -->
+<div class="flex items-center justify-center mb-8">
+    <div class="flex items-center gap-0">
+        <!-- Step 1 – done -->
+        <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-full flex items-center justify-center text-white text-sm font-bold shadow bg-emerald-500">
+                <i class="bi bi-check-lg"></i>
+            </div>
+            <span class="text-sm font-semibold text-emerald-600">Cliente</span>
+        </div>
+        <div class="w-16 h-0.5 mx-2 bg-emerald-300"></div>
+        <!-- Step 2 – active -->
+        <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-full flex items-center justify-center text-white text-sm font-bold shadow"
+                 style="background-color:#3b82f6;">2</div>
+            <span class="text-sm font-bold text-blue-600">Productos</span>
+        </div>
+        <div class="w-16 h-0.5 mx-2 bg-slate-200"></div>
+        <!-- Step 3 -->
+        <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 text-sm font-bold border-2 border-slate-200 bg-white">3</div>
+            <span class="text-sm text-slate-400">Confirmar</span>
+        </div>
+    </div>
+</div>
+
+<!-- Selected client info -->
+<div class="max-w-5xl mx-auto mb-4">
+    <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 flex items-center gap-3 text-sm">
+        <i class="bi bi-person-check-fill text-emerald-600 text-lg"></i>
+        <span class="text-emerald-800 font-semibold">Cliente: <strong>{{ cliente.nombre }}</strong></span>
+        <span class="text-emerald-600">{{ cliente.correo }}</span>
+        <a href="{% url 'erp:nueva_orden_paso1' %}" class="ml-auto text-xs text-emerald-700 hover:underline">Cambiar cliente</a>
+    </div>
+</div>
+
+<div class="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+    <!-- Products panel -->
+    <div class="lg:col-span-2">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+            <h2 class="text-base font-bold text-slate-800 mb-4 flex items-center gap-2">
+                <i class="bi bi-tag-fill text-blue-500"></i>
+                Catálogo de Productos
+            </h2>
+
+            <!-- Alerta de stock insuficiente -->
+            <div id="alertaStock" class="hidden mb-4 flex items-center gap-3 px-4 py-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm font-medium">
+                <i class="bi bi-exclamation-triangle-fill text-rose-500 text-base flex-shrink-0"></i>
+                <span id="alertaStockMsg"></span>
+                <button type="button" onclick="document.getElementById('alertaStock').classList.add('hidden')"
+                        class="ml-auto text-rose-400 hover:text-rose-600 flex-shrink-0">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+
+            <!-- Product search -->
+            <div class="relative mb-4">
+                <i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                <input type="text" id="buscarProducto" placeholder="Buscar producto…"
+                       class="w-full pl-9 pr-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+
+            <!-- Products table -->
+            <div class="overflow-x-auto max-h-[480px] overflow-y-auto">
+                <table class="w-full text-sm" id="tablaProductos">
+                    <thead class="sticky top-0 z-10 bg-slate-50 border-b border-slate-200">
+                        <tr class="text-xs font-semibold text-slate-500 uppercase tracking-wide text-left">
+                            <th class="px-3 py-2.5">Producto</th>
+                            <th class="px-3 py-2.5 text-center">Stock</th>
+                            <th class="px-3 py-2.5 text-right">Precio</th>
+                            <th class="px-3 py-2.5 text-center">Cantidad</th>
+                            <th class="px-3 py-2.5 text-center">Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody id="productosBody" class="divide-y divide-slate-100">
+                        {% for producto in productos %}
+                        <tr class="hover:bg-slate-50/70 transition producto-row"
+                            data-nombre="{{ producto.nombre|lower }}" data-categoria="{{ producto.categoria|lower }}">
+                            <td class="px-3 py-2.5">
+                                <p class="font-semibold text-slate-800">{{ producto.nombre }}</p>
+                                <p class="text-[11px] text-slate-400">{{ producto.categoria|default:"Sin categoría" }}</p>
+                            </td>
+                            <td class="px-3 py-2.5 text-center">
+                                {% if producto.stock > 10 %}
+                                <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-700">{{ producto.stock }}</span>
+                                {% elif producto.stock > 0 %}
+                                <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-100 text-amber-700">{{ producto.stock }}</span>
+                                {% else %}
+                                <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-rose-100 text-rose-700">0</span>
+                                {% endif %}
+                            </td>
+                            <td class="px-3 py-2.5 text-right font-semibold text-slate-800">${{ producto.precio }}</td>
+                            <td class="px-3 py-2.5 text-center">
+                                <input type="number" min="1" max="{{ producto.stock }}" value="1"
+                                       class="w-16 text-center border border-slate-200 rounded-lg py-1 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                       id="qty-{{ producto.pk }}" {% if producto.stock == 0 %}disabled{% endif %}>
+                            </td>
+                            <td class="px-3 py-2.5 text-center">
+                                <button type="button"
+                                        onclick="agregarProducto({{ producto.pk }}, '{{ producto.nombre|escapejs }}', {{ producto.precio }}, {{ producto.stock }})"
+                                        {% if producto.stock == 0 %}disabled{% endif %}
+                                        class="px-3 py-1.5 rounded-lg text-xs font-semibold text-white transition disabled:opacity-40 disabled:cursor-not-allowed"
+                                        style="background-color:#3b82f6;">
+                                    <i class="bi bi-plus-lg mr-1"></i> Agregar
+                                </button>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="5" class="text-center py-12 text-slate-400">
+                                <i class="bi bi-box-seam text-3xl block mb-2"></i>
+                                No hay productos disponibles
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Selected items panel -->
+    <div class="lg:col-span-1">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sticky top-4">
+            <h3 class="text-base font-bold text-slate-800 mb-4 flex items-center gap-2">
+                <i class="bi bi-cart3 text-blue-500"></i>
+                Productos Seleccionados
+            </h3>
+            <div id="itemsSeleccionados" class="space-y-2 min-h-[100px] max-h-[360px] overflow-y-auto">
+                <p class="text-slate-400 text-xs text-center py-8" id="emptyMsg">
+                    <i class="bi bi-cart text-3xl block mb-1 opacity-40"></i>
+                    Sin productos agregados
+                </p>
+            </div>
+            <div class="border-t border-slate-100 mt-4 pt-3">
+                <div class="flex justify-between text-sm font-bold text-slate-800 mb-4">
+                    <span>Subtotal estimado</span>
+                    <span id="subtotalDisplay">$0.00</span>
+                </div>
+            </div>
+
+            <form method="post" id="formPaso2">
+                {% csrf_token %}
+                <div id="hiddenInputs"></div>
+                <div class="space-y-2">
+                    <button type="submit" id="btnSiguiente" disabled
+                            class="w-full py-2.5 rounded-xl text-sm font-semibold text-white shadow transition disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                            style="background-color:#3b82f6;">
+                        Siguiente <i class="bi bi-arrow-right"></i>
+                    </button>
+                    <a href="{% url 'erp:nueva_orden_paso1' %}"
+                       class="w-full py-2 rounded-xl text-sm font-semibold text-slate-600 border border-slate-200 hover:bg-slate-50 transition flex items-center justify-center gap-2">
+                        <i class="bi bi-arrow-left"></i> Anterior
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const items = {};  // { producto_id: { nombre, precio, cantidad } }
+
+function actualizarUI() {
+    const container = document.getElementById('itemsSeleccionados');
+    const emptyMsg = document.getElementById('emptyMsg');
+    const hiddenInputs = document.getElementById('hiddenInputs');
+    const subtotalDisplay = document.getElementById('subtotalDisplay');
+    const btnSiguiente = document.getElementById('btnSiguiente');
+
+    const ids = Object.keys(items);
+    hiddenInputs.innerHTML = '';
+
+    if (ids.length === 0) {
+        container.innerHTML = `<p class="text-slate-400 text-xs text-center py-8" id="emptyMsg">
+            <i class="bi bi-cart text-3xl block mb-1 opacity-40"></i>Sin productos agregados</p>`;
+        subtotalDisplay.textContent = '$0.00';
+        btnSiguiente.disabled = true;
+        return;
+    }
+
+    let total = 0;
+    container.innerHTML = '';
+    ids.forEach(id => {
+        const item = items[id];
+        const sub = item.precio * item.cantidad;
+        total += sub;
+        container.innerHTML += `
+        <div class="flex items-center justify-between gap-2 p-2 rounded-lg border border-slate-100 bg-slate-50/60">
+            <div class="min-w-0 flex-1">
+                <p class="text-xs font-semibold text-slate-800 truncate">${item.nombre}</p>
+                <p class="text-[11px] text-slate-500">$${item.precio.toFixed(2)} × ${item.cantidad} = <strong>$${sub.toFixed(2)}</strong></p>
+            </div>
+            <button type="button" onclick="eliminarItem(${id})" class="text-rose-400 hover:text-rose-600 flex-shrink-0 text-sm">
+                <i class="bi bi-trash3"></i>
+            </button>
+        </div>`;
+        hiddenInputs.innerHTML += `<input type="hidden" name="producto_id" value="${id}">
+        <input type="hidden" name="cantidad" value="${item.cantidad}">`;
+    });
+
+    subtotalDisplay.textContent = '$' + total.toFixed(2);
+    btnSiguiente.disabled = false;
+}
+
+function mostrarAlertaStock(mensaje) {
+    const alerta = document.getElementById('alertaStock');
+    const msg = document.getElementById('alertaStockMsg');
+    msg.textContent = mensaje;
+    alerta.classList.remove('hidden');
+    // Auto-ocultar después de 5 segundos
+    clearTimeout(alerta._timer);
+    alerta._timer = setTimeout(() => alerta.classList.add('hidden'), 5000);
+}
+
+function agregarProducto(id, nombre, precio, stock) {
+    const qtyInput = document.getElementById(`qty-${id}`);
+    const qty = parseInt(qtyInput ? qtyInput.value : 1) || 1;
+
+    // Verificar si la cantidad pedida supera el stock disponible
+    const yaEnCarrito = items[id] ? items[id].cantidad : 0;
+    const totalConNuevo = yaEnCarrito + qty;
+
+    if (stock === 0) {
+        mostrarAlertaStock(`⚠️ "${nombre}" está agotado. No hay unidades disponibles en existencia.`);
+        return;
+    }
+    if (qty > stock) {
+        mostrarAlertaStock(`⚠️ Solo hay ${stock} unidad${stock !== 1 ? 'es' : ''} disponible${stock !== 1 ? 's' : ''} de "${nombre}". No puedes pedir más de lo que hay en existencia.`);
+        if (qtyInput) qtyInput.value = stock;
+        return;
+    }
+    if (totalConNuevo > stock) {
+        const restante = stock - yaEnCarrito;
+        if (restante <= 0) {
+            mostrarAlertaStock(`⚠️ Ya tienes el máximo disponible de "${nombre}" en tu orden (${stock} unidad${stock !== 1 ? 'es' : ''}).`);
+            return;
+        }
+        mostrarAlertaStock(`⚠️ Solo puedes agregar ${restante} unidad${restante !== 1 ? 'es' : ''} más de "${nombre}". Se ajustó la cantidad al máximo disponible (${stock}).`);
+        if (items[id]) {
+            items[id].cantidad = stock;
+        } else {
+            items[id] = { nombre, precio: parseFloat(precio), cantidad: restante };
+        }
+        actualizarUI();
+        return;
+    }
+
+    if (items[id]) {
+        items[id].cantidad = Math.min(stock, items[id].cantidad + qty);
+    } else {
+        items[id] = { nombre, precio: parseFloat(precio), cantidad: qty };
+    }
+    actualizarUI();
+}
+
+function eliminarItem(id) {
+    delete items[id];
+    actualizarUI();
+}
+
+// Client-side product search filter
+document.getElementById('buscarProducto').addEventListener('input', function() {
+    const q = this.value.toLowerCase().trim();
+    document.querySelectorAll('.producto-row').forEach(row => {
+        const nombre = row.dataset.nombre || '';
+        const cat    = row.dataset.categoria || '';
+        row.style.display = (!q || nombre.includes(q) || cat.includes(q)) ? '' : 'none';
+    });
+});
+</script>
+{% endblock %}

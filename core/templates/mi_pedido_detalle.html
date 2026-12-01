@@ -1,0 +1,78 @@
+{% extends 'cliente_base.html' %}
+{% block title %}Detalle de Orden {{ pedido.codigo_orden }} | El Camarón Crudo{% endblock %}
+
+{% block cliente_content %}
+<div class="card border-0 shadow-sm rounded-4">
+    <div class="card-body p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+            <div>
+                <a href="{% url 'mis_pedidos' %}" class="small text-decoration-none text-muted"><i class="bi bi-arrow-left"></i> Volver a Mis pedidos</a>
+                <h1 class="h4 fw-bold mt-1 mb-0">Orden {{ pedido.codigo_orden }}</h1>
+                <small class="text-muted">Registrada el {{ pedido.creado_en|date:"d/m/Y H:i" }}</small>
+            </div>
+            <span class="badge bg-success fs-6">{{ pedido.get_estado_display }}</span>
+        </div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-md-6">
+                <div class="bg-light rounded-3 p-3 h-100">
+                    <div class="small text-muted fw-bold text-uppercase mb-1">Entrega</div>
+                    <div class="fw-semibold">{{ pedido.nombre_cliente }}</div>
+                    <div class="small">{{ pedido.direccion|default:"Sin dirección" }}</div>
+                    <div class="small text-muted">{{ pedido.telefono }} · {{ pedido.correo }}</div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="bg-light rounded-3 p-3 h-100">
+                    <div class="small text-muted fw-bold text-uppercase mb-1">Pago</div>
+                    {% if pedido.pago %}
+                        <div class="fw-semibold">{{ pedido.pago.get_metodo_pago_display }}</div>
+                        <div class="small text-muted">Estado: {{ pedido.pago.get_estado_display }}</div>
+                        <div class="small text-muted">Referencia: {{ pedido.pago.referencia }}</div>
+                    {% else %}
+                        <div class="small text-muted">Sin registro de pago</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <table class="table align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Producto</th>
+                    <th class="text-center">Cantidad</th>
+                    <th class="text-end">Precio unitario</th>
+                    <th class="text-end">Subtotal</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for d in pedido.detalles.all %}
+                <tr>
+                    <td class="fw-semibold">{{ d.nombre_producto }}</td>
+                    <td class="text-center">{{ d.cantidad }}</td>
+                    <td class="text-end">${{ d.precio_unitario|floatformat:2 }}</td>
+                    <td class="text-end fw-bold">${{ d.subtotal|floatformat:2 }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <div class="ms-auto" style="max-width: 320px;">
+            <div class="d-flex justify-content-between small mb-1"><span class="text-muted">Subtotal:</span><span>${{ pedido.subtotal|floatformat:2 }}</span></div>
+            {% if pedido.descuento > 0 %}
+                <div class="d-flex justify-content-between small text-success mb-1"><span>Descuento:</span><span>-${{ pedido.descuento|floatformat:2 }}</span></div>
+            {% endif %}
+            <div class="d-flex justify-content-between small mb-2"><span class="text-muted">{{ pedido.impuesto_nombre }} ({{ pedido.impuesto_porcentaje|floatformat:0 }}%):</span><span>${{ pedido.impuesto_monto|floatformat:2 }}</span></div>
+            <div class="d-flex justify-content-between fs-5 fw-bold border-top pt-2">
+                <span>Total:</span><span class="text-danger">${{ pedido.total|floatformat:2 }}</span>
+            </div>
+        </div>
+
+        <div class="mt-4 pt-3 border-top text-end">
+            <a href="{% url 'atencion_clientes' %}" class="btn btn-outline-primary btn-sm">
+                <i class="bi bi-headset me-1"></i> ¿Duda sobre este pedido? Abrir ticket
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

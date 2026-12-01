@@ -153,10 +153,23 @@
 
                         <td class="py-4 px-6 text-right">
 
-                            <a href="{% url 'editar_usuario' usuario.id %}"
-                               class="px-3 py-1.5 bg-brand-coral/10 text-brand-coral rounded-lg text-xs font-medium hover:bg-brand-coral/20 transition">
-                                Editar
-                            </a>
+                            {% if not usuario.is_staff or user.is_superuser or usuario == user %}
+                                <a href="{% url 'editar_usuario' usuario.id %}"
+                                   class="px-3 py-1.5 bg-brand-coral/10 text-brand-coral rounded-lg text-xs font-medium hover:bg-brand-coral/20 transition">
+                                    Editar
+                                </a>
+                            {% endif %}
+
+                            {% if user.is_superuser and usuario != user %}
+                                <form method="post" action="{% url 'eliminar_usuario' usuario.id %}" class="inline">
+                                    {% csrf_token %}
+                                    <button type="submit"
+                                            onclick="return confirm('¿Eliminar este usuario? Esta acción no se puede deshacer.');"
+                                            class="ml-2 px-3 py-1.5 bg-red-50 text-red-600 rounded-lg text-xs font-medium hover:bg-red-100 transition">
+                                        Eliminar
+                                    </button>
+                                </form>
+                            {% endif %}
 
                         </td>
 

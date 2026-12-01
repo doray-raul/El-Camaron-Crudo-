@@ -1,0 +1,486 @@
+{% extends "erp/base.html" %}
+{% load static %}
+
+{% block title %}Inventario – ERP | El Camarón Crudo{% endblock %}
+{% block breadcrumb %}Inventario{% endblock %}
+
+{% block content %}
+<!-- Header del Módulo -->
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+    <div>
+        <h2 class="text-2xl font-bold text-slate-800 flex items-center gap-2.5">
+            <span class="w-10 h-10 rounded-xl bg-blue-600/10 text-blue-600 flex items-center justify-center text-xl">
+                <i class="bi bi-box-seam-fill"></i>
+            </span>
+            Inventario Empresarial ERP
+        </h2>
+        <p class="text-xs text-slate-500 mt-1">
+            Control de existencias, valuación de catálogo y registro de movimientos de almacén sin salir del ERP.
+        </p>
+    </div>
+    <div class="flex items-center gap-2.5 flex-shrink-0">
+        <button onclick="abrirModalAjustarStock()"
+                class="flex items-center gap-2 px-4 py-2.5 rounded-xl text-white text-xs font-bold shadow hover:bg-blue-700 transition"
+                style="background-color:#3b82f6;">
+            <i class="bi bi-arrow-left-right text-sm"></i>
+            <span>Ajustar Stock / Movimiento</span>
+        </button>
+        <a href="{% url 'erp:nueva_orden_paso1' %}"
+           class="flex items-center gap-2 px-4 py-2.5 rounded-xl text-slate-700 bg-white border border-slate-200 text-xs font-bold shadow-sm hover:bg-slate-50 transition">
+            <i class="bi bi-receipt text-blue-600 text-sm"></i>
+            <span>Nueva Orden</span>
+        </a>
+    </div>
+</div>
+
+<!-- Alerta de Stock Crítico -->
+{% if alerta_critica_count > 0 %}
+<div class="bg-amber-50 border-l-4 border-amber-500 p-4 rounded-2xl shadow-xs mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center text-lg flex-shrink-0 shadow-xs">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+        </div>
+        <div>
+            <h4 class="text-xs font-bold text-amber-900">
+                Alerta de Inventario: {{ alerta_critica_count }} producto{{ alerta_critica_count|pluralize }} en nivel crítico o bajo stock
+            </h4>
+            <p class="text-[11px] text-amber-700 mt-0.5">
+                Existen artículos que han alcanzado o descendido de su stock mínimo de seguridad. Considera registrar una entrada de mercancía.
+            </p>
+        </div>
+    </div>
+    <a href="?estado_stock=bajo"
+       class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl transition self-start sm:self-auto shadow-xs">
+        <i class="bi bi-funnel"></i> Ver productos críticos
+    </a>
+</div>
+{% endif %}
+
+<!-- ── Tarjetas de Métricas (KPIs) ── -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-xl">
+            <i class="bi bi-grid-3x3-gap"></i>
+        </div>
+        <div>
+            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Productos</p>
+            <p class="text-xl font-extrabold text-slate-800 leading-tight">{{ total_productos }}</p>
+            <p class="text-[11px] text-slate-500">En catálogo ERP</p>
+        </div>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center text-xl">
+            <i class="bi bi-shield-exclamation"></i>
+        </div>
+        <div>
+            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Nivel Crítico</p>
+            <p class="text-xl font-extrabold text-rose-600 leading-tight">{{ bajo_stock_count }}</p>
+            <p class="text-[11px] text-rose-500 font-medium">Bajo mínimo de seguridad</p>
+        </div>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl">
+            <i class="bi bi-boxes"></i>
+        </div>
+        <div>
+            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Unidades Totales</p>
+            <p class="text-xl font-extrabold text-slate-800 leading-tight">{{ unidades_totales }}</p>
+            <p class="text-[11px] text-emerald-600 font-medium">En existencia física</p>
+        </div>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center text-xl">
+            <i class="bi bi-cash-stack"></i>
+        </div>
+        <div>
+            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Valor Inventario</p>
+            <p class="text-xl font-extrabold text-slate-800 leading-tight">${{ valor_inventario|floatformat:2 }}</p>
+            <p class="text-[11px] text-purple-600 font-medium">Valuación en catálogo</p>
+        </div>
+    </div>
+</div>
+
+<!-- ── Barra de Búsqueda y Filtros ── -->
+<div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 mb-6">
+    <form method="get" class="flex flex-col md:flex-row gap-3">
+        <!-- Input búsqueda -->
+        <div class="relative flex-1">
+            <i class="bi bi-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+            <input type="text"
+                   name="q"
+                   value="{{ q }}"
+                   placeholder="Buscar producto por nombre, categoría o descripción..."
+                   class="w-full pl-9 pr-4 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 bg-slate-50/50">
+        </div>
+
+        <!-- Filtro Categoría -->
+        <select name="categoria"
+                class="px-3 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+            <option value="">Todas las categorías</option>
+            {% for cat in categorias %}
+            <option value="{{ cat }}" {% if categoria_filtro == cat %}selected{% endif %}>{{ cat }}</option>
+            {% endfor %}
+        </select>
+
+        <!-- Filtro Estado Stock -->
+        <select name="estado_stock"
+                class="px-3 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+            <option value="">Todo el inventario</option>
+            <option value="normal" {% if estado_stock_filtro == 'normal' %}selected{% endif %}>Stock Normal</option>
+            <option value="bajo" {% if estado_stock_filtro == 'bajo' %}selected{% endif %}>Bajo Stock Mínimo</option>
+            <option value="agotado" {% if estado_stock_filtro == 'agotado' %}selected{% endif %}>Agotados (0 u.)</option>
+        </select>
+
+        <button type="submit"
+                class="px-4 py-2 text-xs font-bold text-white rounded-xl hover:bg-blue-700 transition flex items-center justify-center gap-1.5 shadow-sm"
+                style="background-color:#3b82f6;">
+            <i class="bi bi-funnel-fill"></i> Filtrar
+        </button>
+
+        {% if q or categoria_filtro or estado_stock_filtro %}
+        <a href="{% url 'erp:inventario' %}"
+           class="px-4 py-2 text-xs font-semibold text-slate-600 rounded-xl border border-slate-200 hover:bg-slate-100 transition flex items-center justify-center gap-1">
+            <i class="bi bi-x-lg"></i> Limpiar
+        </a>
+        {% endif %}
+    </form>
+</div>
+
+<!-- ── Tabla de Inventario ── -->
+<div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+    <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+            <i class="bi bi-boxes text-blue-600"></i>
+            Catálogo y Almacén
+            <span class="text-xs text-slate-400 font-normal">({{ productos|length }} artículos)</span>
+        </h3>
+    </div>
+
+    {% if productos %}
+    <div class="overflow-x-auto">
+        <table class="w-full text-xs text-left">
+            <thead class="border-b border-slate-200 bg-slate-50/80 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                <tr>
+                    <th class="px-5 py-3.5">Producto</th>
+                    <th class="px-5 py-3.5">Categoría / Proveedor</th>
+                    <th class="px-5 py-3.5 text-right">Precio Unitario</th>
+                    <th class="px-5 py-3.5 text-center">Stock Actual</th>
+                    <th class="px-5 py-3.5 text-center">Mínimo</th>
+                    <th class="px-5 py-3.5 text-center">Estrategia</th>
+                    <th class="px-5 py-3.5 text-center">Estado Stock</th>
+                    <th class="px-5 py-3.5 text-center">Acciones ERP</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 font-medium">
+                {% for p in productos %}
+                <tr class="hover:bg-slate-50/80 transition {% if p.stock == 0 %}bg-rose-50/20{% elif p.stock <= p.stock_minimo %}bg-amber-50/20{% endif %}">
+                    <!-- Producto con Imagen -->
+                    <td class="px-5 py-3.5">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-slate-100 border border-slate-200 overflow-hidden flex-shrink-0 flex items-center justify-center shadow-2xs">
+                                <img src="{{ p.imagen_url }}" alt="{{ p.nombre }}" class="w-full h-full object-cover" onerror="this.onerror=null; this.src='/static/img/Logo.jpeg';">
+                            </div>
+                            <div>
+                                <span class="font-bold text-slate-900 block text-xs">{{ p.nombre }}</span>
+                                <span class="text-[10px] text-slate-400 line-clamp-1 max-w-xs">{{ p.descripcion|truncatechars:45 }}</span>
+                            </div>
+                        </div>
+                    </td>
+
+                    <!-- Categoría y Proveedor -->
+                    <td class="px-5 py-3.5">
+                        <span class="block text-slate-800 font-semibold text-xs">{{ p.categoria|default:"General" }}</span>
+                        <span class="block text-[10px] text-slate-400">
+                            {% if p.proveedor %}<i class="bi bi-truck text-[9px]"></i> {{ p.proveedor.nombre }}{% else %}Sin proveedor{% endif %}
+                        </span>
+                    </td>
+
+                    <!-- Precio Unitario -->
+                    <td class="px-5 py-3.5 text-right font-bold text-slate-800 text-xs">
+                        ${{ p.precio|floatformat:2 }}
+                    </td>
+
+                    <!-- Stock Actual -->
+                    <td class="px-5 py-3.5 text-center">
+                        <span class="font-extrabold text-sm px-2.5 py-1 rounded-lg
+                            {% if p.stock == 0 %}bg-rose-100 text-rose-700
+                            {% elif p.stock <= p.stock_minimo %}bg-amber-100 text-amber-800
+                            {% else %}bg-slate-100 text-slate-800{% endif %}">
+                            {{ p.stock }}
+                        </span>
+                    </td>
+
+                    <!-- Stock Mínimo -->
+                    <td class="px-5 py-3.5 text-center text-slate-500 font-semibold">
+                        {{ p.stock_minimo }}
+                    </td>
+
+                    <!-- Estrategia (PUSH / PULL) -->
+                    <td class="px-5 py-3.5 text-center">
+                        {% if p.estrategia == 'PUSH' %}
+                            <span class="inline-flex items-center gap-1 bg-amber-500/10 text-amber-700 font-bold px-2 py-0.5 rounded-md border border-amber-300 text-[10px]">
+                                PUSH
+                            </span>
+                        {% else %}
+                            <span class="inline-flex items-center gap-1 bg-sky-500/10 text-sky-700 font-bold px-2 py-0.5 rounded-md border border-sky-300 text-[10px]">
+                                PULL
+                            </span>
+                        {% endif %}
+                    </td>
+
+                    <!-- Estado del Stock -->
+                    <td class="px-5 py-3.5 text-center">
+                        {% if p.stock == 0 %}
+                            <span class="inline-flex items-center gap-1 text-rose-700 font-bold bg-rose-50 px-2.5 py-0.5 rounded-full border border-rose-200 text-[10px]">
+                                <span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span> Agotado
+                            </span>
+                        {% elif p.stock <= p.stock_minimo %}
+                            <span class="inline-flex items-center gap-1 text-amber-700 font-bold bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-200 text-[10px]">
+                                <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span> Stock bajo
+                            </span>
+                        {% else %}
+                            <span class="inline-flex items-center gap-1 text-emerald-700 font-bold bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200 text-[10px]">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Normal
+                            </span>
+                        {% endif %}
+                    </td>
+
+                    <!-- Acciones -->
+                    <td class="px-5 py-3.5 text-center">
+                        <div class="inline-flex items-center gap-1.5">
+                            <!-- Botón Ajustar Stock -->
+                            <button onclick="abrirModalAjustarStock('{{ p.id }}', '{{ p.nombre|escapejs }}', {{ p.stock }})"
+                                    class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-white font-bold text-[11px] shadow-xs hover:opacity-95 transition"
+                                    style="background-color:#3b82f6;"
+                                    title="Registrar entrada o salida para este producto">
+                                <i class="bi bi-arrow-left-right"></i>
+                                <span>Ajustar</span>
+                            </button>
+
+                            <!-- Botón Historial de Movimientos -->
+                            <button onclick="verHistorialMovimientos({{ p.id }})"
+                                    class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 flex items-center justify-center transition"
+                                    title="Ver historial de movimientos de inventario">
+                                <i class="bi bi-clock-history text-xs"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="p-12 text-center">
+        <div class="w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center text-2xl mx-auto mb-3">
+            <i class="bi bi-box-seam"></i>
+        </div>
+        <p class="text-sm font-semibold text-slate-700">No se encontraron productos en inventario</p>
+        <p class="text-xs text-slate-400 mt-1">Verifica los filtros aplicados en la búsqueda.</p>
+        <a href="{% url 'erp:inventario' %}"
+           class="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-slate-800 text-white text-xs font-bold rounded-xl hover:bg-slate-700 transition">
+            Ver todo el inventario
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- MODAL: AJUSTAR STOCK (Sin salir del ERP)                                  -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<div id="modalAjustarStock" style="display: none;" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full border border-slate-200 overflow-hidden">
+        <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-blue-500/20 text-blue-400 flex items-center justify-center text-base">
+                    <i class="bi bi-arrow-left-right"></i>
+                </div>
+                <h3 class="text-sm font-bold">Ajustar Stock en ERP</h3>
+            </div>
+            <button onclick="cerrarModalAjustarStock()" class="text-slate-400 hover:text-white transition">
+                <i class="bi bi-x-lg text-sm"></i>
+            </button>
+        </div>
+
+        <form method="post" action="{% url 'erp:inventario' %}" class="p-6 space-y-4">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="ajustar_stock">
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Producto <span class="text-rose-500">*</span></label>
+                <select name="producto_id" id="ajuste_producto_id" required class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    <option value="">Selecciona un producto...</option>
+                    {% for p in productos %}
+                    <option value="{{ p.id }}">{{ p.nombre }} (Stock actual: {{ p.stock }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Tipo de Movimiento</label>
+                    <select name="tipo" id="ajuste_tipo" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none font-bold">
+                        <option value="ENTRADA" class="text-emerald-700">🟢 ENTRADA (+)</option>
+                        <option value="SALIDA" class="text-rose-700">🔴 SALIDA (-)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Cantidad <span class="text-rose-500">*</span></label>
+                    <input type="number" name="cantidad" min="1" value="1" required
+                           class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none font-bold text-slate-800">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Motivo</label>
+                <select name="motivo" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    <option value="Reposición">Reposición de mercancía</option>
+                    <option value="Compra">Compra a proveedor</option>
+                    <option value="Ajuste manual ERP" selected>Ajuste manual de inventario</option>
+                    <option value="Venta directa">Venta directa en mostrador</option>
+                    <option value="Merma">Merma o caducidad</option>
+                    <option value="Devolución">Devolución</option>
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Notas u observaciones</label>
+                <textarea name="notas" rows="2" placeholder="Opcional: detalles del ajuste..."
+                          class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none"></textarea>
+            </div>
+
+            <div class="pt-2 flex items-center justify-end gap-2 border-t border-slate-100">
+                <button type="button" onclick="cerrarModalAjustarStock()"
+                        class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition">
+                    Cancelar
+                </button>
+                <button type="submit"
+                        class="px-4 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow transition">
+                    Registrar Movimiento
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- MODAL: HISTORIAL DE MOVIMIENTOS                                           -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<div id="modalHistorial" style="display: none;" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full border border-slate-200 overflow-hidden">
+        <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-blue-500/20 text-blue-400 flex items-center justify-center text-base">
+                    <i class="bi bi-clock-history"></i>
+                </div>
+                <div>
+                    <h3 class="text-sm font-bold" id="historialTituloProducto">Historial de Movimientos</h3>
+                    <p class="text-[10px] text-slate-400" id="historialStockActual"></p>
+                </div>
+            </div>
+            <button onclick="cerrarModalHistorial()" class="text-slate-400 hover:text-white transition">
+                <i class="bi bi-x-lg text-sm"></i>
+            </button>
+        </div>
+
+        <div class="p-6">
+            <div class="overflow-x-auto max-h-80 overflow-y-auto">
+                <table class="w-full text-xs text-left" id="tablaHistorial">
+                    <thead class="border-b border-slate-200 bg-slate-50 text-[10px] font-bold text-slate-500 uppercase tracking-wider sticky top-0">
+                        <tr>
+                            <th class="px-4 py-2.5">Fecha</th>
+                            <th class="px-4 py-2.5 text-center">Tipo</th>
+                            <th class="px-4 py-2.5 text-center">Cantidad</th>
+                            <th class="px-4 py-2.5">Motivo</th>
+                            <th class="px-4 py-2.5">Usuario</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historialBody" class="divide-y divide-slate-100 font-medium">
+                        <!-- Cargado vía JS -->
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="pt-4 flex items-center justify-end border-t border-slate-100 mt-4">
+                <button type="button" onclick="cerrarModalHistorial()"
+                        class="px-4 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition">
+                    Cerrar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function abrirModalAjustarStock(productoId, productoNombre, stockActual) {
+        if (productoId) {
+            document.getElementById('ajuste_producto_id').value = productoId;
+        }
+        const m = document.getElementById('modalAjustarStock');
+        m.style.display = 'flex';
+        m.classList.remove('hidden');
+    }
+
+    function cerrarModalAjustarStock() {
+        const m = document.getElementById('modalAjustarStock');
+        m.style.display = 'none';
+        m.classList.add('hidden');
+    }
+
+    function cerrarModalHistorial() {
+        const m = document.getElementById('modalHistorial');
+        m.style.display = 'none';
+        m.classList.add('hidden');
+    }
+
+    function verHistorialMovimientos(productoId) {
+        const body = document.getElementById('historialBody');
+        body.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-slate-400 text-xs">Cargando movimientos...</td></tr>';
+        const m = document.getElementById('modalHistorial');
+        m.style.display = 'flex';
+        m.classList.remove('hidden');
+
+        fetch(`/erp/api/productos/${productoId}/movimientos/`)
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('historialTituloProducto').textContent = `Historial: ${data.producto}`;
+                document.getElementById('historialStockActual').textContent = `Stock actual: ${data.stock} unidades`;
+
+                if (data.movimientos && data.movimientos.length > 0) {
+                    body.innerHTML = data.movimientos.map(m => `
+                        <tr class="hover:bg-slate-50">
+                            <td class="px-4 py-2.5 text-slate-600 font-mono text-[11px]">${m.fecha}</td>
+                            <td class="px-4 py-2.5 text-center">
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                    m.tipo === 'ENTRADA' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200'
+                                }">
+                                    ${m.tipo === 'ENTRADA' ? '+ ENTRADA' : '- SALIDA'}
+                                </span>
+                            </td>
+                            <td class="px-4 py-2.5 text-center font-extrabold text-xs text-slate-800">${m.cantidad}</td>
+                            <td class="px-4 py-2.5 text-slate-700 font-semibold">${m.motivo} ${m.notas ? `<span class="block text-[10px] text-slate-400 font-normal">${m.notas}</span>` : ''}</td>
+                            <td class="px-4 py-2.5 text-slate-500 text-[11px]">${m.usuario}</td>
+                        </tr>
+                    `).join('');
+                } else {
+                    body.innerHTML = '<tr><td colspan="5" class="py-8 text-center text-slate-400 text-xs">No se encontraron movimientos registrados para este producto.</td></tr>';
+                }
+            })
+            .catch(err => {
+                body.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-rose-500 text-xs">Error al cargar movimientos.</td></tr>';
+            });
+    }
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            cerrarModalAjustarStock();
+            cerrarModalHistorial();
+        }
+    });
+</script>
+{% endblock %}

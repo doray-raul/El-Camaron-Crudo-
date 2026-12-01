@@ -1,0 +1,110 @@
+{% extends 'cliente_base.html' %}
+{% block title %}Mi Monedero | El Camarón Crudo{% endblock %}
+
+{% block cliente_content %}
+<div class="row g-4 mb-4">
+    <div class="col-md-5">
+        <div class="card border-0 shadow-sm rounded-4 h-100 bg-success text-white">
+            <div class="card-body p-4 d-flex flex-column justify-content-between">
+                <div>
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <i class="bi bi-wallet2 fs-3"></i>
+                        <span class="fw-bold text-uppercase small">Saldo actual</span>
+                    </div>
+                    <div class="display-5 fw-bold">${{ cliente_tienda.saldo_monedero|floatformat:2 }}</div>
+                    <p class="small text-white-50 mt-2 mb-0">Úsalo para pagar al instante en el checkout sin volver a capturar tu tarjeta.</p>
+                </div>
+                <a href="{% url 'productos' %}" class="btn btn-light text-success fw-bold mt-4">
+                    <i class="bi bi-cart3 me-1"></i> Ir a comprar
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-7">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body p-4">
+                <h1 class="h5 fw-bold mb-3"><i class="bi bi-plus-circle-fill text-success me-1"></i> Recargar monedero</h1>
+                <form method="post">
+                    {% csrf_token %}
+                    <label class="form-label small fw-semibold">Monto de recarga</label>
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        <button type="button" class="btn btn-outline-success btn-sm fw-bold btn-preset-monto" data-monto="100">$100</button>
+                        <button type="button" class="btn btn-outline-success btn-sm fw-bold btn-preset-monto" data-monto="200">$200</button>
+                        <button type="button" class="btn btn-outline-success btn-sm fw-bold btn-preset-monto" data-monto="500">$500</button>
+                        <button type="button" class="btn btn-outline-success btn-sm fw-bold btn-preset-monto" data-monto="1000">$1,000</button>
+                    </div>
+                    <div class="mb-3">
+                        <label for="input-monto-recarga" class="form-label small fw-semibold">Otro monto ($ MXN)</label>
+                        <input id="input-monto-recarga" type="number" step="0.01" min="1" name="monto" class="form-control" value="200" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Método de pago</label>
+                        <div class="d-flex flex-wrap gap-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="metodo_pago" id="m-tarjeta" value="TARJETA" checked>
+                                <label class="form-check-label small" for="m-tarjeta">Tarjeta de crédito / débito</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="metodo_pago" id="m-paypal" value="PAYPAL">
+                                <label class="form-check-label small" for="m-paypal">PayPal</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="metodo_pago" id="m-transf" value="TRANSFERENCIA">
+                                <label class="form-check-label small" for="m-transf">Transferencia bancaria</label>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-success w-100 fw-bold">
+                        <i class="bi bi-wallet-fill me-1"></i> Recargar saldo
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4">
+    <div class="card-body p-4">
+        <h2 class="h5 fw-bold mb-3"><i class="bi bi-clock-history text-danger me-1"></i> Historial del monedero</h2>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Concepto</th>
+                        <th>Método</th>
+                        <th class="text-end">Monto</th>
+                        <th class="text-end">Saldo</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for mov in movimientos %}
+                    <tr>
+                        <td class="small text-muted">{{ mov.fecha|date:"d/m/Y H:i" }}</td>
+                        <td class="fw-semibold">{{ mov.concepto }}</td>
+                        <td class="small text-muted">{{ mov.get_metodo_pago_display }}</td>
+                        <td class="text-end fw-bold {% if mov.monto >= 0 %}text-success{% else %}text-danger{% endif %}">
+                            {% if mov.monto >= 0 %}+{% endif %}${{ mov.monto|floatformat:2 }}
+                        </td>
+                        <td class="text-end fw-semibold">${{ mov.saldo_posterior|floatformat:2 }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="text-center py-4 text-muted">Aún no tienes movimientos en tu monedero.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+document.querySelectorAll('.btn-preset-monto').forEach((btn) => {
+    btn.addEventListener('click', () => {
+        document.querySelector('#input-monto-recarga').value = btn.dataset.monto;
+    });
+});
+</script>
+{% endblock %}
