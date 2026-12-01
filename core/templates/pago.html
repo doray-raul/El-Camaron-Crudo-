@@ -4,106 +4,146 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Finalizar Pedido y Pago | El Camarón Crudo</title>
+    <title>Checkout y Pago | El Camarón Crudo</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="{% static 'css/style.css' %}">
 </head>
 <body class="bg-light">
-    <!-- Navbar -->
-    <nav class="navbar navbar-dark bg-danger">
-        <div class="container">
-            <a class="navbar-brand d-flex align-items-center" href="{% url 'home' %}">
-                <img src="{% static 'img/Logo.jpeg' %}" alt="El Camarón Crudo" height="42" width="42" class="rounded-circle me-2">
-                El Camarón Crudo
-            </a>
-            <div class="navbar-nav ms-auto flex-row align-items-center gap-3">
-                <a class="nav-link text-white" href="{% url 'carrito' %}"><i class="bi bi-cart3"></i> Volver al carrito</a>
-                <a class="nav-link text-white" href="{% url 'productos' %}">Catálogo</a>
-            </div>
-        </div>
-    </nav>
+    {% include 'partials/navbar_tienda.html' %}
 
-    <main class="container py-5" style="max-width: 900px;">
+    <main class="container py-5" style="max-width: 980px;">
         <div id="demo-alert" class="alert alert-info d-flex align-items-center gap-2 shadow-sm border-0 mb-4" role="alert">
-            <i class="bi bi-info-circle-fill fs-5 text-info"></i>
+            <i class="bi bi-shield-check fs-5 text-info"></i>
             <div>
-                <strong>Modo Demostración Activo:</strong> Puedes completar el pedido usando datos de prueba. Se registrará la orden real en la base de datos, se actualizará el inventario SCM y la trazabilidad de clientes en el CRM.
+                <strong>Checkout Integrado:</strong> Al confirmar tu compra se genera la orden en ERP, se descuenta stock en SCM, se registra el pago y se actualiza tu historial en CRM.
             </div>
         </div>
 
-        <div class="row g-4">
-            <!-- Columna Formulario -->
+        <div id="checkout-grid" class="row g-4">
             <div class="col-lg-7">
                 <div class="card shadow-sm border-0 rounded-4">
                     <div class="card-body p-4 p-md-5">
-                        <h1 class="h4 fw-bold mb-4 text-dark"><i class="bi bi-shield-check text-danger me-2"></i> Datos de Entrega y Pago</h1>
-                        <form id="payment-form">
+                        <h1 class="h4 fw-bold mb-4 text-dark"><i class="bi bi-bag-check-fill text-danger me-2"></i> Checkout y método de pago</h1>
+                        <form id="payment-form" data-saldo-monedero="{% if cliente_tienda %}{{ cliente_tienda.saldo_monedero }}{% else %}0{% endif %}">
                             {% csrf_token %}
-                            <h6 class="text-uppercase text-muted fw-bold small mb-3">1. Datos del Cliente</h6>
+                            <h6 class="text-uppercase text-muted fw-bold small mb-3">1. Datos de entrega</h6>
                             <div class="row g-3 mb-4">
                                 <div class="col-12">
-                                    <label for="nombre" class="form-label fw-semibold">Nombre Completo</label>
-                                    <input id="nombre" class="form-control form-control-lg fs-6" required 
-                                           value="{% if user.is_authenticated %}{{ user.get_full_name|default:user.username }}{% endif %}" 
-                                           placeholder="Ej. Juan Pérez López">
+                                    <label for="nombre" class="form-label fw-semibold">Nombre completo *</label>
+                                    <input id="nombre" class="form-control" required
+                                           value="{% if cliente_tienda %}{{ cliente_tienda.nombre }}{% elif user.is_authenticated %}{{ user.get_full_name|default:user.username }}{% endif %}"
+                                           placeholder="Ej. Juan Pérez">
                                 </div>
                                 <div class="col-md-6">
-                                    <label for="email" class="form-label fw-semibold">Correo Electrónico</label>
-                                    <input id="email" type="email" class="form-control" required 
-                                           value="{% if user.is_authenticated %}{{ user.email }}{% endif %}" 
+                                    <label for="email" class="form-label fw-semibold">Correo electrónico *</label>
+                                    <input id="email" type="email" class="form-control" required
+                                           value="{% if cliente_tienda and cliente_tienda.correo %}{{ cliente_tienda.correo }}{% elif user.is_authenticated %}{{ user.email }}{% endif %}"
                                            placeholder="juan@ejemplo.com">
                                 </div>
                                 <div class="col-md-6">
-                                    <label for="telefono" class="form-label fw-semibold">Teléfono de Contacto</label>
-                                    <input id="telefono" type="tel" class="form-control" required placeholder="449 123 4567">
+                                    <label for="telefono" class="form-label fw-semibold">Teléfono *</label>
+                                    <input id="telefono" type="tel" class="form-control" required
+                                           value="{% if cliente_tienda %}{{ cliente_tienda.telefono }}{% endif %}"
+                                           placeholder="449 123 4567">
                                 </div>
+                                {% if direcciones %}
                                 <div class="col-12">
-                                    <label for="direccion" class="form-label fw-semibold">Dirección de Entrega</label>
-                                    <input id="direccion" class="form-control" required placeholder="Calle, Número, Colonia, Ciudad">
+                                    <label for="select-direccion-guardada" class="form-label small text-muted">Usar dirección guardada</label>
+                                    <select id="select-direccion-guardada" class="form-select form-select-sm">
+                                        <option value="">Seleccionar una dirección...</option>
+                                        {% for d in direcciones %}
+                                            <option value="{{ d.direccion }}" {% if d.es_principal %}selected{% endif %}>{{ d.alias }} — {{ d.direccion }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                {% endif %}
+                                <div class="col-12">
+                                    <label for="direccion" class="form-label fw-semibold">Dirección *</label>
+                                    <input id="direccion" class="form-control" required value="{{ direccion_default }}" placeholder="Calle, número, colonia, ciudad">
                                 </div>
                             </div>
 
-                            <h6 class="text-uppercase text-muted fw-bold small mb-3">2. Método de Pago (Tarjeta)</h6>
-                            <div class="row g-3">
+                            <h6 class="text-uppercase text-muted fw-bold small mb-3">2. Método de pago</h6>
+                            <div class="vstack gap-2 mb-4">
+                                <label class="border rounded-3 p-3 d-flex align-items-center gap-3 bg-white cursor-pointer">
+                                    <input class="form-check-input mt-0" type="radio" name="metodo_pago" value="TARJETA" checked>
+                                    <i class="bi bi-credit-card-2-front fs-5 text-primary"></i>
+                                    <span class="fw-semibold">Tarjeta de crédito / débito</span>
+                                </label>
+                                <label class="border rounded-3 p-3 d-flex align-items-center gap-3 bg-white cursor-pointer">
+                                    <input class="form-check-input mt-0" type="radio" name="metodo_pago" value="PAYPAL">
+                                    <i class="bi bi-paypal fs-5 text-info"></i>
+                                    <span class="fw-semibold">PayPal</span>
+                                </label>
+                                <label class="border rounded-3 p-3 d-flex align-items-center gap-3 bg-white cursor-pointer">
+                                    <input class="form-check-input mt-0" type="radio" name="metodo_pago" value="TRANSFERENCIA">
+                                    <i class="bi bi-bank fs-5 text-secondary"></i>
+                                    <span class="fw-semibold">Transferencia bancaria</span>
+                                </label>
+                                <label class="border rounded-3 p-3 d-flex align-items-center justify-content-between bg-success-subtle border-success cursor-pointer">
+                                    <span class="d-flex align-items-center gap-3">
+                                        <input class="form-check-input mt-0" type="radio" name="metodo_pago" value="MONEDERO" {% if not user.is_authenticated %}disabled{% endif %}>
+                                        <i class="bi bi-wallet2 fs-5 text-success"></i>
+                                        <span class="fw-semibold text-success-emphasis">
+                                            Monedero
+                                            {% if user.is_authenticated and cliente_tienda %}
+                                                (Saldo: ${{ cliente_tienda.saldo_monedero|floatformat:2 }})
+                                            {% else %}
+                                                (Inicia sesión para usar)
+                                            {% endif %}
+                                        </span>
+                                    </span>
+                                    {% if user.is_authenticated %}
+                                        <a href="{% url 'mi_monedero' %}" class="badge bg-success text-decoration-none">Recargar</a>
+                                    {% endif %}
+                                </label>
+                            </div>
+
+                            <div id="panel-tarjeta" class="row g-3 bg-light p-3 rounded-3 mb-3">
                                 <div class="col-12">
-                                    <label for="numero" class="form-label fw-semibold">Número de Tarjeta</label>
-                                    <div class="input-group">
-                                        <span class="input-group-text"><i class="bi bi-credit-card-2-front"></i></span>
-                                        <input id="numero" inputmode="numeric" maxlength="19" placeholder="4242 •••• •••• 4242" class="form-control" required value="4242 4242 4242 4242">
-                                    </div>
+                                    <label for="numero" class="form-label small fw-semibold">Número de Tarjeta</label>
+                                    <input id="numero" inputmode="numeric" maxlength="19" placeholder="4242 •••• •••• 4242" class="form-control" required value="4242 4242 4242 4242">
                                 </div>
                                 <div class="col-6">
-                                    <label for="vencimiento" class="form-label fw-semibold">Vencimiento</label>
+                                    <label for="vencimiento" class="form-label small fw-semibold">Vencimiento</label>
                                     <input id="vencimiento" placeholder="12/28" class="form-control" required value="12/28">
                                 </div>
                                 <div class="col-6">
-                                    <label for="cvv" class="form-label fw-semibold">CVV</label>
+                                    <label for="cvv" class="form-label small fw-semibold">CVV</label>
                                     <input id="cvv" inputmode="numeric" maxlength="4" placeholder="123" class="form-control" required value="123">
                                 </div>
                             </div>
 
-                            <button id="btn-confirmar-pago" class="btn btn-danger btn-lg w-100 mt-4 py-3 fw-bold shadow-sm" type="submit">
-                                <i class="bi bi-lock-fill me-1"></i> Confirmar y Pagar Pedido
+                            <div id="panel-paypal" class="alert alert-light border d-none small mb-3">
+                                <i class="bi bi-paypal text-info me-1"></i> Se procesará el pago mediante tu cuenta PayPal asociada al correo indicado.
+                            </div>
+                            <div id="panel-transferencia" class="alert alert-light border d-none small mb-3">
+                                <i class="bi bi-bank me-1"></i> CLABE de referencia: <strong>0123 4567 8901 2345 67</strong> — El Camarón Crudo S.A. de C.V.
+                            </div>
+                            <div id="panel-monedero-info" class="alert alert-success border-0 d-none small mb-3">
+                                <i class="bi bi-wallet2 me-1"></i> Al presionar <strong>Pagar con Monedero</strong> verás la validación de tu saldo disponible antes de confirmar.
+                            </div>
+
+                            <button id="btn-confirmar-pago" class="btn btn-danger btn-lg w-100 mt-2 py-3 fw-bold shadow-sm" type="submit">
+                                <i class="bi bi-lock-fill me-2"></i> Confirmar y Pagar
                             </button>
                         </form>
                     </div>
                 </div>
             </div>
 
-            <!-- Columna Resumen -->
             <div class="col-lg-5">
-                <div id="resumen-pago-card" class="card shadow-sm border-0 rounded-4 sticky-top" style="top: 20px;">
+                <div id="resumen-pago-card" class="card shadow-sm border-0 rounded-4 sticky-top" style="top: 85px;">
                     <div class="card-header bg-white border-0 pt-4 px-4 pb-0">
-                        <h5 class="fw-bold text-dark mb-0">Resumen del Pedido</h5>
+                        <h5 class="fw-bold text-dark mb-0">Resumen de pago</h5>
                     </div>
                     <div class="card-body p-4">
                         <div id="resumen-pago-items">
-                            <!-- Inyectado por cart.js -->
-                            <div class="text-center py-3 text-muted">Cargando productos...</div>
+                            <div class="text-center py-3 text-muted">Calculando resumen...</div>
                         </div>
                         <div class="alert alert-light border mt-3 mb-0 small text-muted">
-                            <i class="bi bi-truck text-danger me-1"></i> Envío local inmediato en Aguascalientes.
+                            <i class="bi bi-truck text-danger me-1"></i> Envío local en Aguascalientes sin costo adicional.
                         </div>
                     </div>
                 </div>
@@ -113,6 +153,46 @@
         <div id="payment-result" class="d-none"></div>
     </main>
 
+    <!-- Pantalla 6: Modal Pago con Monedero (Validación y Confirmación) -->
+    <div class="modal fade" id="modalPagoMonedero" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-wallet2 me-2"></i> Pago con Monedero</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="bg-light rounded-4 p-3 mb-3">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Saldo disponible:</span>
+                            <strong id="monedero-modal-saldo">$0.00</strong>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Total a pagar:</span>
+                            <strong class="text-danger" id="monedero-modal-total">$0.00</strong>
+                        </div>
+                        <hr class="my-2">
+                        <div class="d-flex justify-content-between fs-5">
+                            <span class="fw-semibold">Saldo después del pago:</span>
+                            <span id="monedero-modal-despues" class="fw-bold text-success">$0.00</span>
+                        </div>
+                    </div>
+                    <div id="monedero-modal-alerta" class="alert alert-danger d-none mb-0 small">
+                        No cuentas con saldo suficiente en tu monedero.
+                        <a href="{% url 'mi_monedero' %}" class="alert-link">Recargar saldo aquí</a>.
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0 px-4 pb-4">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" id="btn-confirmar-monedero" class="btn btn-success fw-bold px-4">
+                        <i class="bi bi-check-circle me-1"></i> Confirmar pago
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% include 'partials/footer_tienda.html' %}
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script src="{% static 'js/cart.js' %}"></script>
 </body>

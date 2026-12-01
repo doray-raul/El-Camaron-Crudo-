@@ -1,0 +1,23 @@
+<footer class="bg-dark text-white py-5 mt-5" id="politicas">
+    <div class="container">
+        <div class="row g-4">
+            <div class="col-md-6">
+                <h5 class="fw-bold text-white mb-3">El Camarón Crudo</h5>
+                <p class="text-white-50">Sabor y frescura en mariscos y especialidades gastronómicas en Aguascalientes.</p>
+                <p class="text-white-50 small mb-0">© 2026 El Camarón Crudo — Todos los derechos reservados.</p>
+            </div>
+            <div class="col-md-6 text-md-end">
+                <h5 class="fw-bold text-white mb-3">Atención y Privacidad</h5>
+                <p class="text-white-50">Tus compras están protegidas y respaldadas por nuestro equipo CRM, SCM y ERP.</p>
+                <div class="d-flex justify-content-md-end gap-2 flex-wrap">
+                    <a href="{% url 'atencion_clientes' %}" class="btn btn-sm btn-outline-light">
+                        <i class="bi bi-headset me-1"></i> Atención a clientes
+                    </a>
+                    <a href="{% url 'politicas_privacidad' %}" class="btn btn-sm btn-outline-warning">
+                        <i class="bi bi-shield-check me-1"></i> Políticas de Privacidad
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</footer>

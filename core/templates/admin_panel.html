@@ -102,6 +102,12 @@
                     {% endif %}
 
                     <li class="nav-item"><a class="nav-link" href="#pedidos-seccion"><i class="bi bi-cart"></i> Pedidos de Clientes</a></li>
+                    {% if panel_is_ventas or panel_is_super %}
+                    <li class="nav-item"><a class="nav-link" href="{% url 'admin_promociones' %}"><i class="bi bi-tags-fill text-danger"></i> Promociones</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'admin_impuestos' %}"><i class="bi bi-percent text-primary"></i> Impuestos</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'admin_monedero' %}"><i class="bi bi-wallet2 text-success"></i> Monedero</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'admin_tickets' %}"><i class="bi bi-headset text-info"></i> Tickets ({{ tickets_abiertos_count }})</a></li>
+                    {% endif %}
                 </ul>
             </div>
 
@@ -266,6 +272,48 @@
                             <a href="{% url 'dashboard' %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-diagram-3"></i> CRM General</a>
                             <a href="{% url 'usuarios' %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-people"></i> Gestión Usuarios</a>
                             {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SECCIÓN ETAPA 4: TIENDA EN LÍNEA Y AGREGADOS -->
+                <div class="card mt-4 border-warning shadow-sm">
+                    <div class="card-header bg-warning text-dark d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0 fw-bold"><i class="bi bi-shop me-1"></i> Tienda en Línea y Agregados</h5>
+                        <span class="badge bg-dark text-warning fw-bold">Etapa 4</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-3">
+                                <div class="border rounded-3 p-2 bg-light">
+                                    <small class="text-muted d-block">Promociones vigentes</small>
+                                    <strong class="fs-5 text-danger">{{ promociones_activas_count }}</strong>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="border rounded-3 p-2 bg-light">
+                                    <small class="text-muted d-block">Impuesto activo</small>
+                                    <strong class="fs-5 text-primary">{% if impuesto_activo %}{{ impuesto_activo.nombre }} {{ impuesto_activo.porcentaje|floatformat:0 }}%{% else %}0%{% endif %}</strong>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="border rounded-3 p-2 bg-light">
+                                    <small class="text-muted d-block">Saldo en monederos</small>
+                                    <strong class="fs-5 text-success">${{ saldo_total_monederos|floatformat:2 }}</strong>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="border rounded-3 p-2 bg-light">
+                                    <small class="text-muted d-block">Tickets abiertos</small>
+                                    <strong class="fs-5 text-dark">{{ tickets_abiertos_count }}</strong>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a href="{% url 'admin_promociones' %}" class="btn btn-danger btn-sm"><i class="bi bi-tags-fill me-1"></i> Promociones</a>
+                            <a href="{% url 'admin_impuestos' %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-percent me-1"></i> Impuestos</a>
+                            <a href="{% url 'admin_monedero' %}" class="btn btn-outline-success btn-sm"><i class="bi bi-wallet2 me-1"></i> Monedero (Admin)</a>
+                            <a href="{% url 'admin_tickets' %}" class="btn btn-outline-dark btn-sm"><i class="bi bi-headset me-1"></i> Atención a Clientes</a>
                         </div>
                     </div>
                 </div>
