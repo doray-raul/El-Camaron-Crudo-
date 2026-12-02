@@ -19,6 +19,7 @@ from .api_views import _wants_json, api_catalogo_detalle, api_catalogo_list
 from .forms import ImpuestoForm, PromocionForm, RegistroClienteForm
 from .models import Categoria, Impuesto, Pago, Pedido, Producto, Promocion
 from .services import (
+    enviar_correo_bienvenida,
     obtener_cliente_de_usuario,
     procesar_compra_transaccional,
     recargar_o_ajustar_monedero,
@@ -31,14 +32,25 @@ def _es_staff(user):
     return user.is_authenticated and user.is_staff
 
 
+def _es_soporte(user):
+    return (
+        user.is_authenticated
+        and user.is_staff
+        and not user.is_superuser
+        and user.groups.filter(name='Soporte').exists()
+    )
+
+
 def _contexto_roles_panel(user):
     grupos = list(user.groups.values_list('name', flat=True))
     is_ventas = 'Ventas' in grupos
     is_logistica = 'Logistica' in grupos
-    is_super = user.is_superuser or (user.is_staff and not is_ventas and not is_logistica)
+    is_soporte = 'Soporte' in grupos and not user.is_superuser
+    is_super = user.is_superuser or (user.is_staff and not is_ventas and not is_logistica and not is_soporte)
     return {
         'panel_is_ventas': is_ventas,
         'panel_is_logistica': is_logistica,
+        'panel_is_soporte': is_soporte,
         'panel_is_super': is_super,
     }
 
@@ -245,6 +257,8 @@ def pago_view(request):
 
 def login_view(request):
     if request.user.is_authenticated:
+        if _es_soporte(request.user):
+            return redirect('admin_tickets')
         return redirect('admin_panel' if request.user.is_staff else 'home')
     form = AuthenticationForm(request, data=request.POST or None)
     if request.method == 'POST':
@@ -266,10 +280,19 @@ def login_view(request):
 
         if usuario is not None:
             login(request, usuario)
+            if request.POST.get('remember_me'):
+                request.session.set_expiry(60 * 60 * 24 * 30)  # 30 días
+            else:
+                request.session.set_expiry(0)  # Expira al cerrar el navegador
             obtener_cliente_de_usuario(usuario)
             destino = request.POST.get('next')
             if not destino:
-                destino = 'admin_panel' if usuario.is_staff else 'home'
+                if _es_soporte(usuario):
+                    destino = 'admin_tickets'
+                elif usuario.is_staff:
+                    destino = 'admin_panel'
+                else:
+                    destino = 'home'
             return redirect(destino)
 
         form.add_error(None, 'Usuario, correo o contraseña incorrectos.')
@@ -308,6 +331,7 @@ def registro(request):
             etapa_crm='PROSPECTO',
             estado='ACTIVO',
         )
+        enviar_correo_bienvenida(user, nombre=nombre)
         login(request, user)
         messages.success(request, '¡Cuenta creada exitosamente! Bienvenido a El Camarón Crudo.')
         return redirect('home')
@@ -467,6 +491,8 @@ def atencion_clientes_view(request):
 
 @user_passes_test(_es_staff, login_url='login')
 def admin_panel_view(request):
+    if _es_soporte(request.user):
+        return redirect('admin_tickets')
     roles = _contexto_roles_panel(request.user)
     if roles['panel_is_super']:
         for prod in Producto.objects.filter(stock__lte=F('stock_minimo')):
@@ -497,6 +523,8 @@ def admin_panel_view(request):
 
 @user_passes_test(_es_staff, login_url='login')
 def pedido_cambiar_estado_view(request, pedido_id):
+    if _es_soporte(request.user):
+        return redirect('admin_tickets')
     pedido = get_object_or_404(Pedido, id=pedido_id)
     if request.method == 'POST':
         nuevo_estado = request.POST.get('estado')
@@ -509,6 +537,8 @@ def pedido_cambiar_estado_view(request, pedido_id):
 
 @user_passes_test(_es_staff, login_url='login')
 def admin_promociones_view(request):
+    if _es_soporte(request.user):
+        return redirect('admin_tickets')
     promo_editar = None
     edit_id = request.GET.get('editar')
     if edit_id:
@@ -544,6 +574,8 @@ def admin_promociones_view(request):
 
 @user_passes_test(_es_staff, login_url='login')
 def admin_impuestos_view(request):
+    if _es_soporte(request.user):
+        return redirect('admin_tickets')
     imp_editar = None
     if request.GET.get('editar'):
         imp_editar = get_object_or_404(Impuesto, id=request.GET.get('editar'))
@@ -581,6 +613,8 @@ def admin_impuestos_view(request):
 
 @user_passes_test(_es_staff, login_url='login')
 def admin_monedero_view(request):
+    if _es_soporte(request.user):
+        return redirect('admin_tickets')
     if request.method == 'POST':
         cliente = get_object_or_404(Cliente, id=request.POST.get('cliente_id'))
         tipo = request.POST.get('tipo', 'RECARGA')

@@ -1,8 +1,9 @@
 from django.conf import settings
 from django.conf.urls.static import static
+from django.contrib.auth import views as auth_views
 from django.urls import include, path, re_path
 
-from core import api_views, views
+from core import api_views, forms as core_forms, views
 from crm import views as crm_views
 
 urlpatterns = [
@@ -23,6 +24,38 @@ urlpatterns = [
     path('registro/', views.registro, name='registro'),
     path('login/', views.login_view, name='login'),
     path('logout/', views.logout_view, name='logout'),
+    path(
+        'recuperar-contrasena/',
+        auth_views.PasswordResetView.as_view(
+            template_name='auth/password_reset_form.html',
+            email_template_name='auth/password_reset_email.html',
+            subject_template_name='auth/password_reset_subject.txt',
+            form_class=core_forms.RecuperarContrasenaForm,
+        ),
+        name='password_reset',
+    ),
+    path(
+        'recuperar-contrasena/enviado/',
+        auth_views.PasswordResetDoneView.as_view(
+            template_name='auth/password_reset_done.html',
+        ),
+        name='password_reset_done',
+    ),
+    path(
+        'recuperar-contrasena/<uidb64>/<token>/',
+        auth_views.PasswordResetConfirmView.as_view(
+            template_name='auth/password_reset_confirm.html',
+            form_class=core_forms.RestablecerContrasenaForm,
+        ),
+        name='password_reset_confirm',
+    ),
+    path(
+        'recuperar-contrasena/completado/',
+        auth_views.PasswordResetCompleteView.as_view(
+            template_name='auth/password_reset_complete.html',
+        ),
+        name='password_reset_complete',
+    ),
     path('mi-perfil/', views.mi_perfil_view, name='mi_perfil'),
     path('mis-pedidos/', views.mis_pedidos_view, name='mis_pedidos'),
     path('mis-pedidos/<int:pedido_id>/', views.mi_pedido_detalle_view, name='mi_pedido_detalle'),

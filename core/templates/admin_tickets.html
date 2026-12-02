@@ -12,13 +12,22 @@
 <body class="bg-light">
     <nav class="navbar navbar-dark bg-danger">
         <div class="container-fluid">
-            <a class="navbar-brand" href="{% url 'admin_panel' %}"><i class="bi bi-arrow-left me-2"></i>Panel Admin · Atención a Clientes</a>
-            <div class="d-flex gap-2">
-                <a href="{% url 'admin_promociones' %}" class="btn btn-outline-light btn-sm">Promociones</a>
-                <a href="{% url 'admin_impuestos' %}" class="btn btn-outline-light btn-sm">Impuestos</a>
-                <a href="{% url 'admin_monedero' %}" class="btn btn-outline-light btn-sm">Monedero</a>
-                <a href="{% url 'home' %}" class="btn btn-light btn-sm text-danger fw-bold">Ver Tienda</a>
-            </div>
+            {% if panel_is_soporte %}
+                <span class="navbar-brand fw-bold"><i class="bi bi-headset me-2"></i>Panel de Soporte · Atención a Clientes</span>
+                <div class="d-flex gap-2 align-items-center">
+                    <span class="badge bg-light text-danger">Rol: Soporte</span>
+                    <a href="{% url 'home' %}" class="btn btn-outline-light btn-sm">Ver Tienda</a>
+                    <a href="{% url 'logout' %}" class="btn btn-light btn-sm text-danger fw-bold">Cerrar sesión</a>
+                </div>
+            {% else %}
+                <a class="navbar-brand" href="{% url 'admin_panel' %}"><i class="bi bi-arrow-left me-2"></i>Panel Admin · Atención a Clientes</a>
+                <div class="d-flex gap-2">
+                    <a href="{% url 'admin_promociones' %}" class="btn btn-outline-light btn-sm">Promociones</a>
+                    <a href="{% url 'admin_impuestos' %}" class="btn btn-outline-light btn-sm">Impuestos</a>
+                    <a href="{% url 'admin_monedero' %}" class="btn btn-outline-light btn-sm">Monedero</a>
+                    <a href="{% url 'home' %}" class="btn btn-light btn-sm text-danger fw-bold">Ver Tienda</a>
+                </div>
+            {% endif %}
         </div>
     </nav>
 

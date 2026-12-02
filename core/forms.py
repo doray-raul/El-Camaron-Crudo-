@@ -1,4 +1,5 @@
 from django import forms
+from django.contrib.auth.forms import PasswordResetForm, SetPasswordForm
 from django.contrib.auth.models import User
 from django.db.models import Q
 
@@ -88,3 +89,36 @@ class ImpuestoForm(forms.ModelForm):
             'estado': forms.Select(attrs={'class': 'form-select'}),
             'aplica_por_defecto': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
         }
+
+
+class RecuperarContrasenaForm(PasswordResetForm):
+    email = forms.EmailField(
+        label='Correo electrónico',
+        max_length=254,
+        widget=forms.EmailInput(attrs={
+            'class': 'form-control',
+            'placeholder': 'correo@ejemplo.com',
+            'autocomplete': 'email',
+        }),
+    )
+
+
+class RestablecerContrasenaForm(SetPasswordForm):
+    new_password1 = forms.CharField(
+        label='Nueva contraseña',
+        strip=False,
+        widget=forms.PasswordInput(attrs={
+            'class': 'form-control',
+            'placeholder': 'Ingresa tu nueva contraseña',
+            'autocomplete': 'new-password',
+        }),
+    )
+    new_password2 = forms.CharField(
+        label='Confirmar nueva contraseña',
+        strip=False,
+        widget=forms.PasswordInput(attrs={
+            'class': 'form-control',
+            'placeholder': 'Repite tu nueva contraseña',
+            'autocomplete': 'new-password',
+        }),
+    )

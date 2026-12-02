@@ -366,6 +366,36 @@ def enviar_comprobante_compra(pedido, pago):
         return False
 
 
+def enviar_correo_bienvenida(usuario, nombre=None):
+    """Envía un correo electrónico de bienvenida al usuario recién registrado."""
+    correo = (getattr(usuario, 'email', '') or '').strip()
+    if not correo:
+        return False
+
+    nombre_mostrar = (nombre or usuario.get_full_name() or usuario.username or 'Cliente').strip()
+    cuerpo = (
+        f'Hola {nombre_mostrar},\n\n'
+        f'¡Bienvenido a El Camarón Crudo!\n\n'
+        f'Te notificamos que tu cuenta ha sido registrada exitosamente en nuestra página '
+        f'con el correo {correo}.\n'
+        f'Ya puedes iniciar sesión para explorar nuestro catálogo, realizar pedidos y '
+        f'consultar tu monedero.\n\n'
+        f'Saludos,\nEl Camarón Crudo'
+    )
+    try:
+        send_mail(
+            subject='¡Bienvenido a El Camarón Crudo!',
+            message=cuerpo,
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            recipient_list=[correo],
+            fail_silently=False,
+        )
+        return True
+    except Exception as exc:
+        logging.getLogger(__name__).warning('No se pudo enviar el correo de bienvenida a %s: %s', correo, exc)
+        return False
+
+
 @transaction.atomic
 def recargar_o_ajustar_monedero(
     cliente,

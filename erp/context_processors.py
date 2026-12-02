@@ -11,16 +11,19 @@ def user_role_context(request):
             'is_admin_role': False,
             'is_ventas_role': False,
             'is_logistica_role': False,
+            'is_soporte_role': False,
             'is_superadmin': False,
         }
 
     # Determinación del rol basado en grupos o permisos de Django
-    if user.is_superuser or (user.is_staff and not user.groups.filter(name__in=['Ventas', 'Logistica']).exists()):
+    if user.is_superuser or (user.is_staff and not user.groups.filter(name__in=['Ventas', 'Logistica', 'Soporte']).exists()):
         role = 'Administrador'
     elif user.groups.filter(name='Ventas').exists():
         role = 'Ventas'
     elif user.groups.filter(name='Logistica').exists():
         role = 'Logística'
+    elif user.groups.filter(name='Soporte').exists():
+        role = 'Soporte'
     elif user.is_staff:
         role = 'Administrador'
     else:
@@ -31,5 +34,6 @@ def user_role_context(request):
         'is_admin_role': role == 'Administrador',
         'is_ventas_role': role == 'Ventas',
         'is_logistica_role': role == 'Logística',
+        'is_soporte_role': role == 'Soporte',
         'is_superadmin': bool(user.is_superuser),
     }

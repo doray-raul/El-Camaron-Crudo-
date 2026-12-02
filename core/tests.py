@@ -1,8 +1,10 @@
 import json
+import re
 from datetime import timedelta
 from decimal import Decimal
 
-from django.contrib.auth.models import User
+from django.contrib.auth.models import Group, User
+from django.core import mail
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
@@ -241,3 +243,150 @@ class Etapa4FlujoCompletoTests(TestCase):
             '/panel-admin/tickets/',
         ]:
             self.assertEqual(self.client.get(url).status_code, 200)
+
+    def test_registro_envia_correo_bienvenida(self):
+        mail.outbox.clear()
+        resp = self.client.post('/registro/', {
+            'nombre': 'María López',
+            'correo': 'maria@ejemplo.com',
+            'telefono': '4491234567',
+            'password1': 'ClaveSegura123!',
+            'password2': 'ClaveSegura123!',
+        })
+        self.assertEqual(resp.status_code, 302)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ['maria@ejemplo.com'])
+        self.assertIn('Bienvenido', mail.outbox[0].subject)
+        self.assertIn('registrada', mail.outbox[0].body)
+
+        mail.outbox.clear()
+        self.client.logout()
+        api_resp = self.client.post(
+            '/auth/registro',
+            data=json.dumps({
+                'nombre': 'Carlos Ruiz',
+                'correo': 'carlos@ejemplo.com',
+                'contraseña': 'ClaveSegura123!',
+            }),
+            content_type='application/json',
+        )
+        self.assertEqual(api_resp.status_code, 201)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ['carlos@ejemplo.com'])
+
+    def test_login_recordar_sesion_y_recuperar_contrasena(self):
+        user = User.objects.create_user(
+            username='cliente@ejemplo.com',
+            email='cliente@ejemplo.com',
+            password='PasswordInicial123!',
+            first_name='Cliente',
+        )
+
+        # Login sin recordar sesión: expira al cerrar navegador
+        resp_sin = self.client.post('/login/', {
+            'username': 'cliente@ejemplo.com',
+            'password': 'PasswordInicial123!',
+        })
+        self.assertEqual(resp_sin.status_code, 302)
+        self.assertTrue(self.client.session.get_expire_at_browser_close())
+
+        self.client.logout()
+
+        # Login con recordar sesión: mantiene sesión persistente (30 días)
+        resp_con = self.client.post('/login/', {
+            'username': 'cliente@ejemplo.com',
+            'password': 'PasswordInicial123!',
+            'remember_me': '1',
+        })
+        self.assertEqual(resp_con.status_code, 302)
+        self.assertFalse(self.client.session.get_expire_at_browser_close())
+        self.assertEqual(self.client.session.get_expiry_age(), 60 * 60 * 24 * 30)
+
+        self.client.logout()
+
+        # Flujo completo de recuperación de contraseña
+        mail.outbox.clear()
+        reset_get = self.client.get('/recuperar-contrasena/')
+        self.assertEqual(reset_get.status_code, 200)
+
+        reset_post = self.client.post('/recuperar-contrasena/', {'email': 'cliente@ejemplo.com'})
+        self.assertEqual(reset_post.status_code, 302)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ['cliente@ejemplo.com'])
+
+        match = re.search(r'(/recuperar-contrasena/[^\s]+)', mail.outbox[0].body)
+        self.assertIsNotNone(match)
+        reset_url = match.group(1)
+
+        confirm_get = self.client.get(reset_url, follow=True)
+        self.assertEqual(confirm_get.status_code, 200)
+        confirm_post = self.client.post(
+            confirm_get.request['PATH_INFO'],
+            {
+                'new_password1': 'NuevaClave456!',
+                'new_password2': 'NuevaClave456!',
+            },
+            follow=True,
+        )
+        self.assertEqual(confirm_post.status_code, 200)
+
+        user.refresh_from_db()
+        self.assertTrue(user.check_password('NuevaClave456!'))
+
+    def test_usuario_soporte_solo_accede_y_atiende_tickets(self):
+        grupo_soporte, _ = Group.objects.get_or_create(name='Soporte')
+        soporte = User.objects.create_user(
+            username='soporte_test',
+            email='soporte_test@ejemplo.com',
+            password='SoportePassword123!',
+            is_staff=True,
+            is_superuser=False,
+        )
+        soporte.groups.add(grupo_soporte)
+
+        cliente = Cliente.objects.create(
+            nombre='Cliente Ticket',
+            correo='clienteticket@ejemplo.com',
+            etapa_crm='PROSPECTO',
+            estado='ACTIVO',
+        )
+        ticket = TicketAtencion.objects.create(
+            cliente=cliente,
+            asunto='Problema con entrega',
+            mensaje='No ha llegado mi pedido.',
+        )
+
+        # Al iniciar sesión, el usuario de soporte es redirigido directo a su panel de tickets
+        login_resp = self.client.post('/login/', {
+            'username': 'soporte_test',
+            'password': 'SoportePassword123!',
+        })
+        self.assertRedirects(login_resp, '/panel-admin/tickets/')
+
+        # No puede entrar a otros módulos del panel admin
+        for url in [
+            '/panel-admin/',
+            '/panel-admin/promociones/',
+            '/panel-admin/impuestos/',
+            '/panel-admin/monedero/',
+        ]:
+            resp = self.client.get(url)
+            self.assertRedirects(resp, '/panel-admin/tickets/')
+
+        # Sí puede ver su panel de tickets y responderlos
+        tickets_get = self.client.get('/panel-admin/tickets/')
+        self.assertEqual(tickets_get.status_code, 200)
+        self.assertContains(tickets_get, 'Panel de Soporte')
+        self.assertContains(tickets_get, ticket.folio)
+        self.assertNotContains(tickets_get, 'Promociones')
+
+        tickets_post = self.client.post('/panel-admin/tickets/', {
+            'ticket_id': ticket.id,
+            'respuesta': 'Ya revisamos tu envío, va en camino.',
+            'estado': 'RESPONDIDO',
+        })
+        self.assertRedirects(tickets_post, '/panel-admin/tickets/')
+        ticket.refresh_from_db()
+        self.assertEqual(ticket.estado, 'RESPONDIDO')
+        self.assertEqual(ticket.respuesta, 'Ya revisamos tu envío, va en camino.')
+        self.assertEqual(ticket.respondido_por, soporte)

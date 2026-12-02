@@ -25,6 +25,7 @@ from .models import (
 )
 from .services import (
     calcular_totales_items,
+    enviar_correo_bienvenida,
     obtener_carrito_activo,
     obtener_cliente_de_usuario,
     procesar_compra_transaccional,
@@ -727,6 +728,7 @@ def api_auth_registro(request):
             es_principal=True,
         )
 
+    enviar_correo_bienvenida(user, nombre=nombre)
     login(request, user)
     return JsonResponse({
         'success': True,
@@ -757,6 +759,10 @@ def api_auth_login(request):
         return JsonResponse({'error': 'Credenciales inválidas.'}, status=401)
 
     login(request, usuario)
+    if data.get('remember_me') or data.get('recordar'):
+        request.session.set_expiry(60 * 60 * 24 * 30)
+    else:
+        request.session.set_expiry(0)
     cliente = obtener_cliente_de_usuario(usuario)
     return JsonResponse({
         'success': True,
